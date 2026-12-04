@@ -98,6 +98,10 @@ jobs:
             exit 1
           fi
 
+      # The package is a second build with its own tool; a break in it is otherwise found at publish.
+      - name: The npm package builds
+        run: devbox run -- make pack
+
       - name: Browser tests, three engines
         run: devbox run -- make e2e ENGINES="chromium firefox webkit"
 

@@ -15,10 +15,11 @@ Milestones run in order. A milestone is done when every acceptance criterion in 
 | M05 — Public gateway | The repository is public and `gw44.link` serves any contract, on static hosting, with the base domain on the Public Suffix List | not started |
 | M06 — Names | A contract is reachable by a name its owner already holds (`<name>.ens.<base>`, `<name>.wei.<base>`, `<name>.gwei.<base>`) | not started |
 | M07 — Registry | A paid on-chain registry gives a contract a short name (`<name>.<base>`) or an outside domain, with certificates for registered domains issued by automation off chain, and payment through Dues | not started |
+| [M08 — Without a browser](milestones/m08/MILESTONE.md) | A script, an agent or another program reads a contract's application with no browser and no gateway server: an npm package, and a shell that says what it serves | in flight; outside the order below |
 
 `MILESTONE.md` for each later milestone is written when the one before it is under way. The MVP is M01; M02 is what puts it in front of users. Milestones were renumbered on 2026-11-20: the public gateway was M02 and is M05, names were M05 and are M06, the registry was M06 and is M07.
 
-The repository stays private until M05. Until then nobody outside can check a served bundle against its source, so the claim that a visitor can verify what they are served waits for M05 too.
+The repository stays private until M05; the npm package may be published before that (Decisions, 15). Until then nobody outside can check a served bundle against its source, so the claim that a visitor can verify what they are served waits for M05 too.
 
 ## Order
 
@@ -35,6 +36,8 @@ M05 is the public release: the repository opened, `gw44.link`, the Public Suffix
 M06 follows because a name adds a second lookup to the same endpoints. Its scoping has questions to answer before any task is written, listed under Findings carried forward.
 
 M07 is the first milestone with a contract, a fee and a job that runs off chain, so it is scoped as its own piece of work with its own review. It follows M06 because the name forms there need no contract and settle how a named origin resolves, which the registry then reuses.
+
+M08 is outside this order. It was asked for on 2026-12-03 and is numbered last so that no reference to an earlier milestone moves. Its first task changes no file a visitor's browser runs; its second does, and waits for the focus.
 
 ## Decisions
 
@@ -59,6 +62,7 @@ Closed.
 12. **The test site is `gw-test.dnzn.dev`** (2026-11-21). A name under `dnzn.dev`, so nothing is published about `gw44` while the repository is private. Rejected: `test.gw44.link`, which puts the name in a public URL before M05.
 13. **A project's main page cannot be framed by another site unless the project says so** (2026-11-21, [#57](https://github.com/dnznlabs/gw44/issues/57)). A root document is served with `frame-ancestors 'self'` by default; `"frame": "any"` in the configuration file removes it. The contract cannot set this itself, because `html()` returns no headers, and a wallet application that any site can frame invites an overlay on its Connect and Sign buttons. Rejected: no default, leaving it to each project to know; a free-form policy in the configuration, which turns the gateway into the place a project's security headers live.
 14. **The gateway does not ask the browser to check for a new version; the browser already does** (2026-11-21, [#114](https://github.com/dnznlabs/gw44/issues/114)). After a redeploy, a returning visitor's next navigation starts the browser's own update check in the background, and the navigation after that runs the new build: measured locally in Chromium, Firefox and WebKit, about five seconds apart, with the browser left open. An earlier reading on the test site said navigating never caused the check; it was taken with an automated browser, and closing the browser straight after each load reproduces it. Nothing is built: no update call in the worker, no configuration key, and no line a project has to add to its own document. Still to be read once: the same on GitHub Pages, which serves the worker's file with a ten-minute cache lifetime that the registration is set to bypass ([#85](https://github.com/dnznlabs/gw44/issues/85)).
+15. **The npm package is published before the repository opens** (2026-12-03). `gw44` on npm carries the command line and the library, bundled from the core, so the resolver's source is public from the first publish while the repository, its history and its issues stay private until M05. A script or an agent cannot read a gateway with `curl`, and that blocks use more than an early look at the core costs. It adds no server: the package reads the chain from the caller's machine. The package is its own directory with its own README, so nothing else in the repository ships with it. Rejected: building it now and publishing at M05.
 
 ## Findings carried forward
 

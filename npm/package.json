@@ -1,0 +1,14 @@
+{
+  "name": "gw44",
+  "version": "0.1.0",
+  "description": "Read an application a contract serves through ERC-8244 html() and ERC-5219 request(), from a command line or a program",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "gw44": "lib/cli.js" },
+  "exports": {
+    ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" }
+  },
+  "files": ["lib"],
+  "scripts": { "prepack": "node ../tools/build-npm.ts" }
+}

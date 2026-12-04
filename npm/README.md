@@ -1,0 +1,37 @@
+# gw44
+
+Reads an application a contract serves on chain: [ERC-8244](https://eip.tools/eip/8244) `html()` at `/` and [ERC-5219](https://eips.ethereum.org/EIPS/eip-5219) `request()` at every other path. No browser and no gateway server: the chain is read from your machine, over JSON-RPC.
+
+A gw44 gateway is a static site that resolves these in the visitor's browser, so `curl` against one returns only its loading page. This package is the same resolver for a script, an agent or another program.
+
+## Command
+
+```bash
+npx gw44 get https://<contract>.<chain>.<base>/
+npx gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
+npx gw44 get https://your-domain.example/<chain>/ --config gw44.json
+npx gw44 get <url> --rpc <chain>=https://your-node.example
+```
+
+The body goes to stdout; the status line and headers go to stderr. It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments. A redirect is printed and not followed.
+
+A gateway on a project's own domain does not name its contract in the URL, so give it with `--pin`, or with `--config` for a project on several chains (`{"default": "<chain>", "contracts": {"<chain>": "<address>"}}`).
+
+Public endpoints for a few chains are built in. `--rpc` replaces one chain's and `--chains <file>` replaces the list; an endpoint is `https`, or `http` on loopback. One endpoint's answer is taken as the chain's: there is no quorum and no proof, so use an endpoint you trust.
+
+## Library
+
+```ts
+import { createFetchRpc, createGateway, parsePin } from "gw44";
+
+const gateway = createGateway({
+  rpc: createFetchRpc({ "1": ["https://your-node.example"] }),
+  pins: parsePin("1:0x…"),
+});
+const result = await gateway.get(new URL("https://any.host/widget.js"));
+if (result.kind === "response") console.log(result.response.status, result.response.body.length);
+```
+
+`get()` never throws: it resolves to a response, a redirect, or `unnamed` for a URL that names no contract. `rpc` is anything with `supports()` and `call()`; `createMemoryRpc` is a map-backed one for tests.
+
+Node 22 or later. No dependencies. MIT.

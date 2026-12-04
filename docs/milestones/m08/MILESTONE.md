@@ -1,0 +1,42 @@
+# M08 — Without a browser
+
+Status: in flight · opened 2026-12-04 · not the focus
+
+A script, an agent or another program reads an application a contract serves, with no browser and no gateway server. `curl` against a gateway returns the shell and always will, because a static host runs nothing; what this milestone adds is a client that reads the chain itself, and a shell that says how.
+
+Asked for by the Product Owner on 2026-12-03. It is numbered last so that no reference to M03 to M07 moves, and it runs outside the roadmap's order: it is in-flight work while the focus is elsewhere, so only m08-t01 is built, and the publish and m08-t02 wait until the focus allows them.
+
+## Acceptance criteria
+
+1. **A command.** `npx gw44 get <url>` from the published package returns the fixture's root and `widget.js` on both test chains, equal to the bytes `make verify` prints.
+2. **A library.** A program importing `gw44` resolves a URL through `createGateway()` with an `Rpc` it supplies, under strict TypeScript.
+3. **The package says nothing the repository has not published.** The tarball is the bundle, the declarations, a licence and a README written for it.
+4. **The shell says what it serves.** `curl https://gw-test.dnzn.dev/` returns a body from which the contract, the chain and one endpoint can be read, and the `eth_call` it describes returns the document `make verify` hashes.
+5. **A project's own domain needs no option.** `npx gw44 get https://gw-test.dnzn.dev/84532/widget.js` prints the chain's bytes with neither `--pin` nor `--config`.
+6. **One composition.** The worker resolves through `createGateway()` as every other adapter does, `src/core/gateway.ts` is in `audits/SCOPE`, and the review of record has read it.
+
+## Out of scope
+
+- A server or an edge function, so plain `curl` never returns the contract's bytes. Roadmap § Not on the roadmap; decision 6 rejected the same shape for embeds.
+- An MCP server. It is a second adapter beside `src/adapters/cli/` over the same `createGateway()`, filed when an agent that cannot run `npx` needs it.
+- Following redirects, writing a file, or any verb but `get`.
+- `/.well-known/` or any fourth file in the deployable.
+- Verifying an endpoint's answer: M04, for the command line as for the worker.
+- Opening the repository: M05, unchanged (decision 15).
+
+## Needs from the Product Owner
+
+- **Action: the first publish**, by hand, when the focus allows: `npm publish ./npm` with their account and second factor. The name `gw44` was free on 2026-12-04 (registry 404, read at review of #123). Publishing claims it, and a version cannot be taken back after 72 hours.
+- **Focus**, before m08-t02 starts.
+
+## Tasks
+
+| Task | Goal | Status |
+|:-----|:-----|:-------|
+| [m08-t01](tasks/m08-t01/TASK.md) | The package: `createGateway()`, the command line as an adapter, the library surface, `npm/` (criteria 1 to 3, short of the publish) | built ([#123](https://github.com/dnznlabs/gw44/pull/123)); publish waits |
+| m08-t02 | The shell's recipe and the command reading it; the worker moved onto `createGateway()`; one review run over the changed reviewed files (criteria 4 to 6) | not started; waits for focus |
+
+## One-way doors
+
+- **The npm name and each published version.**
+- **The recipe's shape in the shell**, once a client other than ours reads it.

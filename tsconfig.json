@@ -21,12 +21,15 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true
   },
   "include": [
+    "src/index.ts",
     "src/core",
     "src/adapters/rpc",
+    "src/adapters/cli",
     "tools",
     "test"
   ],

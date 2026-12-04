@@ -25,7 +25,7 @@ ENGINES ?= chromium
 # Playwright ships Chromium as a headless shell under a different package name from its engine name.
 BROWSER_PACKAGES = $(patsubst chromium,chromium-headless-shell,$(ENGINES))
 
-.PHONY: build serve typecheck test e2e check get clean browsers verify check-site
+.PHONY: build serve typecheck test e2e check get clean browsers verify check-site pack
 
 node_modules: package.json package-lock.json
 	npm ci
@@ -88,5 +88,8 @@ check-site: node_modules ## Check a deployed gateway in a browser: make check-si
 get: node_modules ## Resolve one gateway URL without a browser: make get URL=<url>
 	@node tools/get.ts "$(URL)"
 
+pack: node_modules ## Build the npm package (the gw44 command and library) into npm/lib/
+	node tools/build-npm.ts
+
 clean: ## Remove build output
-	rm -rf dist
+	rm -rf dist npm/lib npm/LICENSE

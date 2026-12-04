@@ -26,7 +26,7 @@ Asked for by the Product Owner on 2026-12-03. It is numbered last so that no ref
 
 ## Needs from the Product Owner
 
-- **Action: the first publish**, by hand, when the focus allows: `npm publish ./npm` with their account and second factor. The name `gw44` was free on 2026-12-04 (registry 404, read at review of #123). Publishing claims it, and a version cannot be taken back after 72 hours.
+- **Action: the first publish**, by hand, when the focus allows: `npm login` once, then `make publish` on `main`, with their account and second factor. The name `gw44` was free on 2026-12-04 (registry 404, read at review of #123). Publishing claims it, and a version cannot be taken back after 72 hours.
 - **Focus**, before m08-t02 starts.
 
 ## Tasks

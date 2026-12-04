@@ -135,6 +135,7 @@ make verify         # Prove the gateway serves what a live chain returns (networ
 make browsers       # Install Playwright's browsers for ENGINES
 make get URL=<url>  # Resolve one gateway URL without a browser
 make pack           # Build the npm package (the gw44 command and library) into npm/lib/
+make publish        # Publish it to npm, from main (DRY=1 uploads nothing)
 make build PIN=…    # Build for one contract only (see The pinned build)
 make build CONFIG=… # Build for one project's contract on each of several chains
 make help           # List every command

@@ -7,10 +7,10 @@ A gw44 gateway is a static site that resolves these in the visitor's browser, so
 ## Command
 
 ```bash
-npx gw44 get https://<contract>.<chain>.<base>/
-npx gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
-npx gw44 get https://your-domain.example/<chain>/ --config gw44.json
-npx gw44 get <url> --rpc <chain>=https://your-node.example
+npx @dnzn/gw44 get https://<contract>.<chain>.<base>/
+npx @dnzn/gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
+npx @dnzn/gw44 get https://your-domain.example/<chain>/ --config gw44.json
+npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example
 ```
 
 The body goes to stdout; the status line and headers go to stderr. It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments. A redirect is printed and not followed.
@@ -22,7 +22,7 @@ Public endpoints for a few chains are built in. `--rpc` replaces one chain's and
 ## Library
 
 ```ts
-import { createFetchRpc, createGateway, parsePin } from "gw44";
+import { createFetchRpc, createGateway, parsePin } from "@dnzn/gw44";
 
 const gateway = createGateway({
   rpc: createFetchRpc({ "1": ["https://your-node.example"] }),

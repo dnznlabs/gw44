@@ -80,7 +80,7 @@ Alpha software. Nothing here has been reviewed by anyone but its authors, and th
 ### What it does not do
 
 - **Answer another site's `<script src>`.** A service worker serves its own pages only. A third-party page that embeds `https://<contract>.<chain>.<base>/widget.js` gets the page shell, not the script. This is the limit of having no server, and [the roadmap](docs/ROADMAP.md) carries the decision it forces.
-- **Answer `curl`, crawlers or link previews.** They get the shell too. `npx gw44 get <url>` resolves a gateway URL through the same code without a browser; see [Without a browser](#without-a-browser).
+- **Answer `curl`, crawlers or link previews.** They get the shell too. `npx @dnzn/gw44 get <url>` resolves a gateway URL through the same code without a browser; see [Without a browser](#without-a-browser).
 - **Verify the RPC endpoint.** One endpoint's answer is taken as the chain's.
 - Names and custom domains yet; they are the roadmap's last milestone.
 - IPFS, the other `web3://` resolve modes, compressed `request()` bodies.
@@ -90,10 +90,10 @@ Alpha software. Nothing here has been reviewed by anyone but its authors, and th
 `curl` against a gateway returns the shell, because a static host runs nothing. A script or an agent reads a contract with the same code the service worker runs, from the command line:
 
 ```bash
-npx gw44 get https://<contract>.<chain>.<base>/             # body to stdout; status and headers to stderr
-npx gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
-npx gw44 get https://your-domain.example/<chain>/ --config gw44.json
-npx gw44 get <url> --rpc <chain>=https://your-node.example  # your own endpoint, in place of the built-in list
+npx @dnzn/gw44 get https://<contract>.<chain>.<base>/             # body to stdout; status and headers to stderr
+npx @dnzn/gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
+npx @dnzn/gw44 get https://your-domain.example/<chain>/ --config gw44.json
+npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example  # your own endpoint, in place of the built-in list
 ```
 
 The package is not on npm yet; until it is, `make get URL=<url>` runs the same command from source.
@@ -103,7 +103,7 @@ A URL on a project's own domain does not name its contract, so it takes `--pin` 
 The same package is a library, for a program that resolves URLs itself:
 
 ```ts
-import { createFetchRpc, createGateway, parsePin } from "gw44";
+import { createFetchRpc, createGateway, parsePin } from "@dnzn/gw44";
 
 const gateway = createGateway({ rpc: createFetchRpc({ "1": ["https://your-node.example"] }), pins: parsePin("1:0x…") });
 const result = await gateway.get(new URL("https://any.host/widget.js"));

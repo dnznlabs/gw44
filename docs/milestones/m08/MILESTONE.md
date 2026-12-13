@@ -8,11 +8,11 @@ Asked for by the Product Owner on 2026-12-03. It is numbered last so that no ref
 
 ## Acceptance criteria
 
-1. **A command.** `npx gw44 get <url>` from the published package returns the fixture's root and `widget.js` on both test chains, equal to the bytes `make verify` prints.
-2. **A library.** A program importing `gw44` resolves a URL through `createGateway()` with an `Rpc` it supplies, under strict TypeScript.
+1. **A command.** `npx @dnzn/gw44 get <url>` from the published package returns the fixture's root and `widget.js` on both test chains, equal to the bytes `make verify` prints.
+2. **A library.** A program importing `@dnzn/gw44` resolves a URL through `createGateway()` with an `Rpc` it supplies, under strict TypeScript.
 3. **The package says nothing the repository has not published.** The tarball is the bundle, the declarations, a licence and a README written for it.
 4. **The shell says what it serves.** `curl https://gw-test.dnzn.dev/` returns a body from which the contract, the chain and one endpoint can be read, and the `eth_call` it describes returns the document `make verify` hashes.
-5. **A project's own domain needs no option.** `npx gw44 get https://gw-test.dnzn.dev/84532/widget.js` prints the chain's bytes with neither `--pin` nor `--config`.
+5. **A project's own domain needs no option.** `npx @dnzn/gw44 get https://gw-test.dnzn.dev/84532/widget.js` prints the chain's bytes with neither `--pin` nor `--config`.
 6. **One composition.** The worker resolves through `createGateway()` as every other adapter does, `src/core/gateway.ts` is in `audits/SCOPE`, and the review of record has read it.
 
 ## Out of scope
@@ -25,7 +25,7 @@ Asked for by the Product Owner on 2026-12-03. It is numbered last so that no ref
 
 ## Needs from the Product Owner
 
-- **Action: the first publish**, by hand, when the focus allows: `npm login` once, then `make publish` on `main`, with their account and second factor. The name `gw44` was free on 2026-12-04 (registry 404, read at review of #123). Publishing claims it, and a version cannot be taken back after 72 hours.
+- **Action: the first publish**, by hand, when the focus allows: `npm login` once, then `make publish` on `main`, with their account and second factor. The package is `@dnzn/gw44`: npm refused the bare `gw44` on 2026-12-13 as too similar to `aws4` (decision 15). A version cannot be taken back after 72 hours.
 - **Focus**, before m08-t02 starts.
 
 ## Tasks

@@ -100,7 +100,7 @@ test("a configured build writes its configuration into the shell, and an ordinar
   for (const run of runs) assert.equal(run.code, 0, run.stderr);
   const page = readFileSync(join(pinned, "index.html"), "utf8");
   assert.deepEqual(readRecipe(page), JSON.parse(readFileSync(config, "utf8")));
-  assert.match(page, /cast call 0x[0-9a-f]{40} 'html\(\)\(string\)' --rpc-url https:\/\//);
+  assert.match(page, /cast call 0x[0-9a-f]{40} 'html\(\)\(string\)' --rpc-url 'https:\/\//);
   assert.equal(readFileSync(join(pinned, "404.html"), "utf8"), page);
   assert.equal(readRecipe(readFileSync(join(plain, "index.html"), "utf8")), null);
 });

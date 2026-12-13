@@ -18,6 +18,12 @@ function scriptJson(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
 }
 
+/** One argument for a POSIX shell, whatever it holds: the endpoint is the deployer's string, and a
+ *  visitor pastes these lines (A3, the 2026-12-13 review). */
+function shellWord(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 function text(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
@@ -38,6 +44,7 @@ export function writeRecipe(pins: Pins, endpoint: string): Recipe {
     ? `This site serves contract ${address} on chain ${pins.default}, at every path.`
     : `This site serves ${chains.map((c) => `chain ${c} at /${c}/ from ${pins.contracts[c]}`).join(", ")}; / goes to /${pins.default}/.`;
   const base = one ? "/" : `/${pins.default}/`;
+  const rpc = shellWord(endpoint);
   const config: Pins = { default: pins.default, contracts: pins.contracts };
   if (pins.frame !== undefined) config.frame = pins.frame;
   const lines = [
@@ -45,8 +52,8 @@ export function writeRecipe(pins: Pins, endpoint: string): Recipe {
     where,
     "The configuration is the JSON in the gw44-config element of this page.",
     "By hand, the bytes exactly as the gateway serves them, with Foundry's cast and jq:",
-    `  cast call ${address} 'html()(string)' --rpc-url ${endpoint} --json | jq -j '.[0]'`,
-    `  cast call ${address} 'request(string[],(string,string)[])(uint16,string,(string,string)[])' '["widget.js"]' '[]' --rpc-url ${endpoint} --json | jq -j '.[1]'`,
+    `  cast call ${address} 'html()(string)' --rpc-url ${rpc} --json | jq -j '.[0]'`,
+    `  cast call ${address} 'request(string[],(string,string)[])(uint16,string,(string,string)[])' '["widget.js"]' '[]' --rpc-url ${rpc} --json | jq -j '.[1]'`,
     `The first is the document at ${base}, the second ${base}widget.js; any path is its segments in the list.`,
   ];
   return { config: `${OPEN}${scriptJson(config)}${CLOSE}`, text: text(lines.join("\n")) };

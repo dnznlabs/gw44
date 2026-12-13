@@ -1,0 +1,45 @@
+# M09 — Build from the package
+
+Status: proposed 2026-12-13 · not started
+
+A project builds its gateway from a published version of `@dnzn/gw44`, not from a checkout of this repository at a commit. `npx @dnzn/gw44@<version> build --config gw44.json --chains chains.json` writes the same three files `make build` writes today, byte for byte, with no clone, no devbox and no bundler on the deployer's machine; the reusable workflow takes a version instead of a 40-character commit.
+
+Asked for by the Product Owner on 2026-12-13, once the command line was published (M08). It runs outside the roadmap's order, as M08 does, and is numbered after it.
+
+## Why
+
+Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which checks out this repository, installs its toolchain through devbox and runs `tools/build.ts` with esbuild. That works, and it ties every project to this repository's toolchain and to a commit hash nobody can read. A package version is the unit a deployer already understands, it builds anywhere Node runs — a laptop, another CI, another static host — and two people with the same version and the same two files get the same three hashes.
+
+## Acceptance criteria
+
+1. **The command.** `npx @dnzn/gw44@<version> build --config <file> --chains <file> [--out <dir>]` writes `index.html`, `404.html` and `gw44-sw.js` and prints their hashes in `make build`'s format. `--pin <chain>:<address>` builds one contract; neither option is the ordinary build. The validators, the size gate, the three-file rule and the write-nothing-on-failure behaviour (#73, #74) are the build's, not copies of them.
+2. **Byte for byte.** For the ordinary build, `--pin` and both committed fixtures, the package at a version writes the same three files as `make build` at the commit that version was published from. CI asserts it on every push, so the two paths cannot drift.
+3. **No bundler at build time.** The package carries the worker and the boot script already compiled, one of each for a pinned and an unpinned build, with markers where the chains and contracts go; `build` validates its inputs and substitutes them. It installs nothing: the package keeps no dependencies, and esbuild stays a dev dependency of this repository.
+4. **A version is traceable to source.** Each published version carries npm provenance naming the commit and workflow it was built from, and a reader can rebuild the package's compiled files from that commit and compare them (`make pack` and a hash list in the package's README, or the provenance attestation itself — whichever the plan settles).
+5. **The workflow takes a version.** `deploy-pages.yml` takes `gw44-version` (an exact version, no range) in place of `gw44-ref`, builds with `npx`, and keeps `expect`, `embeds` and `verify-only` as they are. `pages-test.yml` deploys `gw-test.dnzn.dev` through it, and `make check-site` passes against the result.
+6. **Reviewed.** The substitution code and the package's build path are in `audits/SCOPE`, and one review run has read them.
+
+## Out of scope
+
+- Changing what is built. The three files, the recipe and every hash a given configuration produces are M01 to M08's; this milestone changes how they are produced and where from.
+- Hosts other than GitHub Pages in the workflow. `build` makes them possible; a second reusable workflow waits for a project that needs one.
+- Moving rake and drop. Each adopts it in its own redeploy (rake#454, drop#139), under its own focus.
+- Removing the commit-pinned path at once. `gw44-ref` keeps working until no caller uses it, and is removed then.
+
+## Needs from the Product Owner
+
+- **Decision: publishing from CI.** Provenance (criterion 4) needs the package published from a GitHub Actions run, with an npm token or trusted publishing configured for `@dnzn/gw44`. Today `make publish` runs by hand on the Product Owner's machine. Recommended: trusted publishing from a tag-triggered workflow, with the version bump still a reviewed PR. The alternative, publishing by hand without provenance, leaves criterion 4 to a hash list only.
+- **Approval of this milestone**, which is new work on gw44 while it is the focus.
+
+## Tasks
+
+| Task | Goal | Status |
+|:-----|:-----|:-------|
+| m09-t01 | `gw44 build` in the package: compiled templates, substitution, the shared validators and gates; the byte-for-byte check in CI (criteria 1 to 3) | not started |
+| m09-t02 | Provenance and the CI publish; `deploy-pages.yml` on `gw44-version`; the test site deployed through it; the review run (criteria 4 to 6) | not started |
+
+## One-way doors
+
+- **The `build` command's options and output**, once a project's workflow calls it.
+- **`gw44-version` as the workflow's input**, once a caller passes it.
+- **The trust root of a deployment** moves from a git commit to an npm version. Criterion 4 is what keeps the two tied; without it, a compromised npm account is a compromised gateway for every project that upgrades.

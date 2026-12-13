@@ -1,6 +1,6 @@
 # M09 — Build from the package
 
-Status: proposed 2026-12-13 · not started
+Status: in flight since 2026-12-13
 
 A project builds its gateway from a published version of `@dnzn/gw44`, not from a checkout of this repository at a commit. `npx @dnzn/gw44@<version> build --config gw44.json --chains chains.json` writes the same three files `make build` writes at the commit that version was published from, byte for byte, with no clone, no devbox and no bundler on the deployer's machine; the reusable workflow builds from a package version instead of checking out this repository at a second pinned commit.
 
@@ -36,7 +36,7 @@ Today a project's workflow calls `deploy-pages.yml` and passes it a commit (`gw4
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m09-t01 | `gw44 build` in the package: compiled templates, substitution, the shared validators and gates; the byte-for-byte check in CI (criteria 1 to 3) | not started |
+| m09-t01 | `gw44 build` in the package: compiled templates, substitution, the shared validators and gates; the byte-for-byte check in CI (criteria 1 to 3) | in review: [#135](https://github.com/dnznlabs/gw44/pull/135) |
 | m09-t02 | Provenance and the CI publish; `deploy-pages.yml` on `gw44-version`; the test site deployed through it; the review run (criteria 4 to 6) | not started |
 
 ## One-way doors

@@ -15,7 +15,7 @@ Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which ch
 1. **The command.** `npx @dnzn/gw44@<version> build --config <file> --chains <file> [--out <dir>]` writes `index.html`, `404.html` and `gw44-sw.js` and prints their hashes in `make build`'s format. `--pin <chain>:<address>` builds one contract; neither option is the ordinary build. The validators, the size gate, the three-file rule and the write-nothing-on-failure behaviour (#73, #74) are the build's, not copies of them.
 2. **Byte for byte.** For the ordinary build, `--pin` and both committed fixtures, the package at a version writes the same three files as `make build` at the commit that version was published from. CI asserts it on every push, so the two paths cannot drift.
 3. **No bundler at build time.** The package carries the worker and the boot script already compiled, one of each for a pinned and an unpinned build, with markers where the chains and contracts go; `build` validates its inputs and substitutes them. It installs nothing: the package keeps no dependencies, and esbuild stays a dev dependency of this repository.
-4. **A version is traceable to source.** Each published version carries npm provenance naming the commit and workflow it was built from, and a reader can rebuild the package's compiled files from that commit and compare them (`make pack` and a hash list in the package's README, or the provenance attestation itself — whichever the plan settles).
+4. **A version is traceable to source.** Each version is published from a GitHub Actions run, triggered by a version tag, through npm trusted publishing with no stored token, and carries npm provenance naming the commit and workflow it was built from. A reader rebuilds the package's compiled files from that commit with `make pack` and compares them. `make publish` by hand is retired.
 5. **The workflow takes a version.** `deploy-pages.yml` takes `gw44-version` (an exact version, no range) in place of `gw44-ref`, builds with `npx`, and keeps `expect`, `embeds` and `verify-only` as they are. `pages-test.yml` deploys `gw-test.dnzn.dev` through it, and `make check-site` passes against the result.
 6. **Reviewed.** The substitution code and the package's build path are in `audits/SCOPE`, and one review run has read them.
 
@@ -28,7 +28,8 @@ Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which ch
 
 ## Needs from the Product Owner
 
-- **Decision: publishing from CI.** Provenance (criterion 4) needs the package published from a GitHub Actions run, with an npm token or trusted publishing configured for `@dnzn/gw44`. Today `make publish` runs by hand on the Product Owner's machine. Recommended: trusted publishing from a tag-triggered workflow, with the version bump still a reviewed PR. The alternative, publishing by hand without provenance, leaves criterion 4 to a hash list only.
+- **Decided 2026-12-13: publishing from CI.** Trusted publishing from a tag-triggered workflow, with the version bump still a reviewed PR (decision 16). Rejected: publishing by hand, which leaves criterion 4 to a hash list nobody checks unless they go looking.
+- **Action: trusted publishing on npm.** Link `dnznlabs/gw44` and its publish workflow to `@dnzn/gw44` in the package's npm settings, which is the Product Owner's account. Needed by m09-t02.
 - **Approval of this milestone**, which is new work on gw44 while it is the focus.
 
 ## Tasks

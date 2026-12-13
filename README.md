@@ -91,14 +91,15 @@ Alpha software. Nothing here has been reviewed by anyone but its authors, and th
 
 ```bash
 npx @dnzn/gw44 get https://<contract>.<chain>.<base>/             # body to stdout; status and headers to stderr
+npx @dnzn/gw44 get https://your-domain.example/<chain>/widget.js  # a project's own domain: its shell names the contract
 npx @dnzn/gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
 npx @dnzn/gw44 get https://your-domain.example/<chain>/ --config gw44.json
 npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example  # your own endpoint, in place of the built-in list
 ```
 
-The package is not on npm yet; until it is, `make get URL=<url>` runs the same command from source.
+`make get URL=<url>` runs the same command from source.
 
-A URL on a project's own domain does not name its contract, so it takes `--pin` or `--config` until the shell says which contract it serves ([M08](docs/milestones/m08/MILESTONE.md)). It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments, and it reports a redirect instead of following it.
+A URL on a project's own domain does not name its contract, but the site's shell does: a pinned or configured build writes its configuration into the page as a `gw44-config` JSON element, beside lines of text with the `cast` calls that read the same bytes, so `curl` shows a person how and the command reads it without being told. The command takes only the contracts from it and keeps its own endpoints; `--pin` and `--config` still override it. It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments, and it reports a redirect instead of following it.
 
 The same package is a library, for a program that resolves URLs itself:
 

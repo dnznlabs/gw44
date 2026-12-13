@@ -4,6 +4,7 @@ import { createCli } from "../src/adapters/cli/cli.ts";
 import { type MemoryHost, type MemoryHostOptions, createMemoryHost } from "../src/adapters/cli/memory.ts";
 import { type MemoryCalls, memoryKey } from "../src/adapters/rpc/memory.ts";
 import { HTML_SELECTOR, encodeRequest } from "../src/core/abi.ts";
+import { writeRecipe } from "../src/core/recipe.ts";
 import { ADDRESS, htmlResult, requestResult } from "./helpers.ts";
 
 const HOST_FORM = `https://${ADDRESS}.1.gw44.io`;
@@ -146,6 +147,52 @@ test("a root document carries the configuration's framing setting", async () => 
 
   assert.ok(self.host.stderr.includes("content-security-policy: frame-ancestors 'self'"));
   assert.ok(!any.host.stderr.some((line) => line.startsWith("content-security-policy")));
+});
+
+/** A configured site's root page, as a build writes it: chain 1 and chain 5, `/` going to 1. */
+function sitePage(): string {
+  const { config, text } = writeRecipe({ default: "1", contracts: { "1": ADDRESS, "5": ADDRESS } }, "https://site.invalid");
+  return `<pre>gw44: loading from chain…</pre><noscript><pre>${text}</pre></noscript>${config}<script></script>`;
+}
+
+test("with no option and no contract in the URL, the site's published configuration is used", async () => {
+  const { host, run } = setup({ pages: { "https://site.example/": sitePage() } });
+
+  const code = await run("get", "https://site.example/1/widget.js");
+
+  assert.equal(code, 0);
+  assert.equal(text(host), "let a;");
+  assert.equal(host.stderr[0], `config: 1:${ADDRESS} 5:${ADDRESS} (default 1), read from https://site.example`);
+});
+
+test("a site's configuration chooses the contract and never the endpoint", async () => {
+  // Chain 5 is in the site's configuration but not in this command's endpoints.
+  const { host, run } = setup({ pages: { "https://site.example/": sitePage() } });
+
+  const code = await run("get", "https://site.example/5/");
+
+  assert.equal(code, 1);
+  assert.match(host.stderr[1] ?? "", /^\d{3} /);
+  assert.match(text(host), /^gw44: /);
+});
+
+test("a site with no configuration, a broken one or no page at all is a mistake in the arguments", async () => {
+  const broken = '<script type="application/json" id="gw44-config">{"contracts":[]}</script>';
+  const cases: [string, Record<string, string>, RegExp][] = [
+    ["https://plain.example/x", { "https://plain.example/": "<html></html>" }, /publishes no configuration/],
+    ["https://broken.example/x", { "https://broken.example/": broken }, /does not parse/],
+    ["https://gone.example/x", {}, /could not be read/],
+  ];
+
+  for (const [url, pages, message] of cases) {
+    const { host, run } = setup({ pages });
+
+    const code = await run("get", url);
+
+    assert.equal(code, 2, url);
+    assert.equal(host.stdout.length, 0, url);
+    assert.match(host.stderr.join("\n"), message, url);
+  }
 });
 
 test("mistakes in the arguments exit 2 and write nothing to stdout", async () => {

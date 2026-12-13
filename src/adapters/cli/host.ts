@@ -16,4 +16,7 @@ export interface CliHost {
   /** Milliseconds from an arbitrary origin; only differences are read. */
   now(): number;
   createRpc(chains: Chains): Rpc;
+  /** A page's body as text, whatever its status: a static host may serve the shell under a 404.
+   *  Rejects when there is no body to read. */
+  fetchText(url: URL): Promise<string>;
 }

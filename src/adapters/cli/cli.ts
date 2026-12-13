@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { createGateway } from "../../core/gateway.ts";
+import { readRecipe } from "../../core/recipe.ts";
 import { type Pins, parsePin, parsePins } from "../../core/target.ts";
 // The build's validator, so the command believes exactly the endpoints a build would (#63).
 import { parseChains } from "../rpc/chains.ts";
@@ -14,6 +15,8 @@ mistake in the arguments. A redirect is printed and not followed.
 
   --pin <chain>:<address>   the contract a one-contract gateway serves at every URL
   --config <file>           a project's gw44.json: one contract per chain, each under /<chain>/
+                            With neither, and no contract in the URL, the site's own page is
+                            read for the configuration its build published, and that is used.
   --chains <file>           chain id to JSON-RPC endpoints, in place of the built-in list
   --rpc <chain>=<url>       one endpoint for one chain, in place of its list; repeatable
   -h, --help
@@ -93,6 +96,31 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
     }
   }
 
+  async function recipeOf(url: URL): Promise<Pins> {
+    let page: string;
+    try {
+      // The site's root, not the URL asked for: a path may be a static copy a deploy published
+      // beside the deployable (`embeds`), and the root is always the shell.
+      page = await host.fetchText(new URL("/", url));
+    } catch (error) {
+      throw new UsageError(`no contract in this URL, and its page could not be read: ${message(error)}`);
+    }
+    let pins: Pins | null;
+    try {
+      pins = readRecipe(page);
+    } catch (error) {
+      throw new UsageError(`${url.origin} publishes a configuration that does not parse: ${message(error)}`);
+    }
+    if (pins === null) {
+      throw new UsageError(
+        `no contract in this URL, and ${url.origin} publishes no configuration; name it with --pin or --config`,
+      );
+    }
+    const listed = Object.entries(pins.contracts).map(([chain, address]) => `${chain}:${address}`);
+    host.err(`config: ${listed.join(" ")} (default ${pins.default}), read from ${url.origin}`);
+    return pins;
+  }
+
   async function get(argv: readonly string[]): Promise<number> {
     let parsed;
     try {
@@ -119,11 +147,20 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
     if (command !== "get" || arg === undefined || extra.length > 0) throw new UsageError(USAGE);
     if (!URL.canParse(arg)) throw new UsageError(`not a URL: ${JSON.stringify(arg)}`);
 
-    const pins = await pinsOf(values.pin, values.config);
+    const url = new URL(arg);
+    let pins = await pinsOf(values.pin, values.config);
     const chains = await chainsOf(values.chains ?? host.env["GW44_CHAINS"], values.rpc ?? []);
+    const rpc = host.createRpc(chains);
 
     const started = host.now();
-    const result = await createGateway({ rpc: host.createRpc(chains), pins }).get(new URL(arg));
+    let result = await createGateway({ rpc, pins }).get(url);
+    if (result.kind === "unnamed" && pins === null) {
+      /* The site's own recipe. Only its contracts and framing are taken: the endpoints stay this
+         command's, so a host can choose what is read — as it can for a browser, which runs its
+         worker — but not whom the chain is asked through. */
+      pins = await recipeOf(url);
+      result = await createGateway({ rpc, pins }).get(url);
+    }
     if (result.kind === "unnamed") {
       throw new UsageError("no contract in this URL; name it with --pin <chain>:<address> or --config <file>");
     }

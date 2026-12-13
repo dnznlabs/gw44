@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { createGateway } from "../../core/gateway.ts";
 import { type Pins, parsePin, parsePins } from "../../core/target.ts";
 // The build's validator, so the command believes exactly the endpoints a build would (#63).
-import { parseChains } from "../../../tools/chains.ts";
+import { parseChains } from "../rpc/chains.ts";
 import type { Chains } from "../rpc/fetch.ts";
 import type { CliHost } from "./host.ts";
 

@@ -8,8 +8,8 @@
 // and a `__proto__` key. The last is an own property everywhere on the path from file to bundle —
 // `JSON.parse` keeps it as one and esbuild emits it computed, measured both ways — so the key check
 // below is what rejects it, not a prototype guard.
-import type { Chains } from "../src/adapters/rpc/fetch.ts";
-import { isChainId, isLoopback } from "../src/core/target.ts";
+import type { Chains } from "./fetch.ts";
+import { isChainId, isLoopback } from "../../core/target.ts";
 
 function fail(what: string): never {
   throw new Error(`the chains file ${what}`);

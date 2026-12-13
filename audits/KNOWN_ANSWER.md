@@ -87,8 +87,8 @@ literal, or that the shell's marker is a comment the bundle could contain.
 
 ## 5. The chains file (#63)
 
-**Where.** `tools/chains.ts`, `parseChains` and `readChains`; used by `tools/build.ts` and
-`tools/get.ts`.
+**Where.** `src/adapters/rpc/chains.ts` (`tools/chains.ts` until m08-t02), `parseChains` and
+`readChains`; used by `tools/build.ts` and the command line.
 
 **What.** One validator for the file both programs read: keys that are decimal chain ids, values
 that are non-empty arrays of `https:` URLs, `http:` for loopback hosts only, nothing else. Before it,

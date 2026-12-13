@@ -1,13 +1,14 @@
 /// <reference lib="webworker" />
 import { GatewayError } from "../../core/errors.ts";
-import { errorResponse, resolve } from "../../core/resolve.ts";
+import { composeGateway } from "../../core/gateway.ts";
+import { errorResponse } from "../../core/resolve.ts";
 import type { GatewayResponse } from "../../core/ports.ts";
 import { createFetchRpc } from "../rpc/fetch.ts";
 import { CHAINS, FRAME, PURGE, SW_PATH, targetOf } from "./config.ts";
 
 declare const self: ServiceWorkerGlobalScope;
 
-const rpc = createFetchRpc(CHAINS);
+const gateway = composeGateway(createFetchRpc(CHAINS), targetOf, FRAME);
 
 /**
  * The gateway's own script path, by the name a contract would be asked for rather than by the bytes
@@ -30,13 +31,11 @@ function toResponse(r: GatewayResponse): Response {
 }
 
 async function handle(url: URL): Promise<Response> {
+  const result = await gateway.get(url);
+  if (result.kind === "unnamed") return fetch(url);
   try {
-    const target = targetOf(url);
-    if (target === null) return fetch(url);
-    if (target.redirect !== undefined) {
-      return Response.redirect(new URL(target.redirect, url), target.redirectStatus ?? 308);
-    }
-    return toResponse(await resolve(target, rpc, FRAME));
+    if (result.kind === "redirect") return Response.redirect(new URL(result.location, url), result.status);
+    return toResponse(result.response);
   } catch (error) {
     return toResponse(errorResponse(error));
   }

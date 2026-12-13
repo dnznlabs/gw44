@@ -1,7 +1,7 @@
 // The chains file's validator (#63). Each case is a file that passed unvalidated and what it cost.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseChains } from "../tools/chains.ts";
+import { parseChains } from "../src/adapters/rpc/chains.ts";
 
 const GOOD = { "11155111": ["https://ethereum-sepolia-rpc.publicnode.com"] };
 

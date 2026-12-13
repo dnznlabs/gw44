@@ -33,7 +33,7 @@ Asked for by the Product Owner on 2026-12-03. It is numbered last so that no ref
 | Task | Goal | Status |
 |:-----|:-----|:-------|
 | [m08-t01](tasks/m08-t01/TASK.md) | The package: `createGateway()`, the command line as an adapter, the library surface, `npm/` (criteria 1 to 3, short of the publish) | built ([#123](https://github.com/dnznlabs/gw44/pull/123)); publish waits |
-| m08-t02 | The shell's recipe and the command reading it; the worker moved onto `createGateway()`; one review run over the changed reviewed files (criteria 4 to 6) | not started; waits for focus |
+| m08-t02 | The shell's recipe and the command reading it; the worker moved onto `createGateway()`; one review run over the changed reviewed files (criteria 4 to 6) | in progress: the worker resolves through `composeGateway()`, the composition `createGateway()` wraps, and `audits/SCOPE` names `src/core/gateway.ts`; the recipe and the review run are open |
 
 ## One-way doors
 

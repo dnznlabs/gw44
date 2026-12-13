@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { type Pins, parsePin, parsePins } from "../src/core/target.ts";
-import { readChains } from "./chains.ts";
+import { readChains } from "../src/adapters/rpc/chains.ts";
 import { inlineBoot } from "./inline.ts";
 
 const out = process.env["GW44_OUT"] ?? "dist";

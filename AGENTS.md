@@ -10,8 +10,8 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 
 ## Repo Structure
 
-- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`. `gateway.ts` is `createGateway()`, URL to result in one call, which every adapter outside the browser goes through; the worker does not import it yet.
-- `src/adapters/rpc/` — `Rpc` adapters: `fetch.ts` (JSON-RPC, ordered failover) and `memory.ts` (a map; the test backend).
+- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`. `gateway.ts` is `createGateway()`, URL to result in one call, which every adapter goes through; the worker uses its `composeGateway()`, so that its build keeps one URL parser.
+- `src/adapters/rpc/` — `Rpc` adapters: `fetch.ts` (JSON-RPC, ordered failover), `memory.ts` (a map; the test backend) and `chains.ts` (the chains file's validator, for the build and the command line).
 - `src/adapters/sw/` — the browser adapter: `sw.ts` the service worker, `boot.ts` the script inlined into `shell.html`.
 - `src/adapters/cli/` — the command line: `cli.ts` behind the `CliHost` port in `host.ts`, with `node.ts` the real host, `memory.ts` the test one and `bin.ts` the published `gw44` command.
 - `src/index.ts` — the npm package's library surface. A name is exported when a consumer needs it.
@@ -54,7 +54,7 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 - **Any change under `src/adapters/rpc/` moves `gw44-sw.js` and both pages**, because `src/adapters/sw/sw.ts` and `boot.ts` each import `createFetchRpc` from it; a pin changes all three files too. Whether the deployable moved is read from the hashes `make build` prints, never inferred from which source directories were edited.
 - Four tsconfigs are typechecked, because a worker, a page and Node have different globals: `tsconfig.json` (core, command line, tools, unit tests), `.sw.json`, `.dom.json`, `.e2e.json`. `tsconfig.lib.json` is not one of them: it only emits the package's declarations for `make pack`.
 - **`npm pack` with no directory packs the whole repository**, 133 files, because the root `package.json` has no `files`. The root stays `private` so that `npm publish` there is refused; `devbox run -- npm …` always runs at the root, whatever directory it was called from.
-- **A new adapter outside the browser calls `createGateway()`** and does not compose `parseTarget`, `pinnedTarget` and `resolve` itself. `sw.ts` still does, because it is a reviewed file; moving it is m08-t02's.
+- **A new adapter calls `createGateway()`** and does not compose `parseTarget`, `pinnedTarget` and `resolve` itself. The worker calls `composeGateway()` with its build's one parser.
 - `/gw44-sw.js` is reserved on every origin. The worker script must sit at the root to hold scope `/`, since a static host cannot send `Service-Worker-Allowed`.
 - The path form (`/<chain>/<contract>/`) is loopback-only by design. Do not relax `isLoopback` to make a public demo work.
 - In the path form a document's absolute URLs (`/widget.js`) miss the contract. Host form does not have this; it is a limit of local path URLs, not a bug.

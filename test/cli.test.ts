@@ -230,3 +230,57 @@ test("--help prints the usage to stdout and exits 0", async () => {
   assert.equal(code, 0);
   assert.match(text(host), /^usage: gw44 get/);
 });
+
+const TEMPLATES = {
+  shell: "<!--@config@--><script>/*@boot@*/</script>",
+  plain: { sw: "var c=__GW44_CHAINS__;", boot: "var b=__GW44_CHAINS__;" },
+  pinned: { sw: "var c=__GW44_CHAINS__,p=__GW44_PINS__;", boot: "var b=__GW44_CHAINS__,q=__GW44_PINS__;" },
+};
+
+function builder(options: MemoryHostOptions = {}): { host: MemoryHost; files: Record<string, string>; run: (...argv: string[]) => Promise<number> } {
+  const files: Record<string, string> = options.files ?? {};
+  const host = createMemoryHost({ ...options, files });
+  const cli = createCli(host, { chains: { "1": ["https://one.invalid"] }, templates: TEMPLATES });
+  return { host, files, run: (...argv) => cli.run(argv) };
+}
+
+test("build writes the three files into --out and prints their hashes, sorted by name", async () => {
+  const { host, files, run } = builder();
+
+  const code = await run("build", "--out", "site", "--pin", `1:${ADDRESS}`);
+
+  assert.equal(code, 0, host.stderr.join("\n"));
+  assert.deepEqual(Object.keys(files).sort(), ["site/404.html", "site/gw44-sw.js", "site/index.html"]);
+  assert.equal(files["site/404.html"], files["site/index.html"]);
+  const lines = text(host).trimEnd().split("\n");
+  assert.equal(lines[0], `built site/ (pinned to 1:${ADDRESS}):`);
+  assert.match(lines[2] ?? "", /^ {2}[0-9a-f]{64} +\d+ {2}gw44-sw\.js$/);
+});
+
+test("build refuses an output directory holding anything else, and writes nothing", async () => {
+  const { host, files, run } = builder({ files: { "dist/stray.html": "x" } });
+
+  const code = await run("build");
+
+  assert.equal(code, 1);
+  assert.match(host.stderr.join("\n"), /dist\/ holds stray\.html/);
+  assert.deepEqual(Object.keys(files), ["dist/stray.html"]);
+});
+
+test("build without compiled templates refuses, and says where a build comes from", async () => {
+  const host = createMemoryHost();
+  const cli = createCli(host, { chains: { "1": ["https://one.invalid"] } });
+
+  const code = await cli.run(["build"]);
+
+  assert.equal(code, 1);
+  assert.match(host.stderr.join("\n"), /no compiled templates/);
+});
+
+test("--out belongs to build, and GW44_OUT set but empty is refused", async () => {
+  const { host, run } = builder({ env: { GW44_OUT: " " } });
+
+  assert.equal(await run("get", HOST_FORM, "--out", "x"), 2);
+  assert.equal(await run("build"), 2);
+  assert.match(host.stderr.join("\n"), /GW44_OUT is set but empty/);
+});

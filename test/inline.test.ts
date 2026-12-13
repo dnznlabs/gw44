@@ -5,7 +5,7 @@
 // that nothing between `<script>` and `</script>` can end the element or comment it out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inlineBoot, isScriptSafe } from "../tools/inline.ts";
+import { inlineBoot, isScriptSafe } from "../src/adapters/build/inline.ts";
 
 const SHELL = '<!doctype html><html><body><script>/*@boot@*/</script></body></html>';
 
@@ -60,7 +60,7 @@ test("the escapes leave the bundle running in the contexts a bundle contains", (
   // What the browser evaluates is the escaped text, so it has to still be the same program. A
   // backslash before `/` or `!` is not an escape sequence in a string, a template, a comment or an
   // un-flagged regular expression; in a `u`-flagged one `\!` is a SyntaxError, which is A13 of the
-  // 2026-11-21b review and is stated at `tools/inline.ts` rather than fixed.
+  // 2026-11-21b review and is stated at `src/adapters/build/inline.ts` rather than fixed.
   const boot = 'globalThis.out = ["</SCRIPT", "<!--"].join("|");';
 
   const body = scriptBody(inlineBoot(SHELL, boot));

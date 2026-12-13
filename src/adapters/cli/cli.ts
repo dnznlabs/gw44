@@ -1,5 +1,8 @@
 import { parseArgs } from "node:util";
 import { createGateway } from "../../core/gateway.ts";
+import { assemble, endpointsFor } from "../build/assemble.ts";
+import { writeSite } from "../build/output.ts";
+import type { Templates } from "../build/templates.ts";
 import { readRecipe } from "../../core/recipe.ts";
 import { type Pins, parsePin, parsePins } from "../../core/target.ts";
 // The build's validator, so the command believes exactly the endpoints a build would (#63).
@@ -8,21 +11,30 @@ import type { Chains } from "../rpc/fetch.ts";
 import type { CliHost } from "./host.ts";
 
 const USAGE = `usage: gw44 get <url> [options]
+       gw44 build [options] [--out <dir>]
 
-Resolves one gateway URL from the chain, with no browser: the status line and headers go to
-stderr, the body to stdout. Exits 0 for a status below 400, 1 for an error response, 2 for a
-mistake in the arguments. A redirect is printed and not followed.
+get resolves one gateway URL from the chain, with no browser: the status line and headers go to
+stderr, the body to stdout. Exits 0 for a status below 400, 1 for an error response. A redirect
+is printed and not followed.
+
+build writes a gateway's deployable into --out (default dist): index.html, 404.html and
+gw44-sw.js, with the endpoints and any contracts compiled in, and prints each file's SHA-256 and
+size. Exits 0 once written, 1 when refused. Neither --pin nor --config is the ordinary build,
+which serves any contract its URL names on every chain the chains file carries.
+
+Both exit 2 for a mistake in the arguments.
 
   --pin <chain>:<address>   the contract a one-contract gateway serves at every URL
   --config <file>           a project's gw44.json: one contract per chain, each under /<chain>/
-                            With neither, and no contract in the URL, the site's own page is
-                            read for the configuration its build published, and that is used.
+                            For get, with neither and no contract in the URL, the site's own
+                            page is read for the configuration its build published.
   --chains <file>           chain id to JSON-RPC endpoints, in place of the built-in list
   --rpc <chain>=<url>       one endpoint for one chain, in place of its list; repeatable
+  --out <dir>               build only: where the three files go; it holds nothing else
   -h, --help
 
-Endpoints are https, or http on loopback. GW44_CHAINS is read when --chains is absent, and
-GW44_PIN and GW44_CONFIG when neither --pin nor --config is given.`;
+Endpoints are https, or http on loopback. GW44_CHAINS is read when --chains is absent, GW44_PIN
+and GW44_CONFIG when neither --pin nor --config is given, and GW44_OUT when --out is absent.`;
 
 const RPC_OVERRIDE = /^([^=]+)=(.+)$/;
 
@@ -32,11 +44,46 @@ class UsageError extends Error {}
 export interface CliDefaults {
   /** The endpoints used when neither `--chains` nor `GW44_CHAINS` names a file. */
   chains: Chains;
+  /** The compiled deployable `build` fills in. Absent where it was not compiled: then `build` refuses. */
+  templates?: Templates;
+}
+
+interface GetValues {
+  pin?: string | undefined;
+  config?: string | undefined;
+  chains?: string | undefined;
+  rpc?: string[] | undefined;
+}
+
+interface BuildValues extends GetValues {
+  out?: string | undefined;
 }
 
 export interface Cli {
   /** Resolves to the exit code. Never rejects. */
   run(argv: readonly string[]): Promise<number>;
+}
+
+/** The configuration and where it came from, for an error that names it. */
+interface Configured {
+  pins: Pins | null;
+  source: string;
+}
+
+const OPTIONS = {
+  pin: { type: "string" },
+  config: { type: "string" },
+  chains: { type: "string" },
+  rpc: { type: "string", multiple: true },
+  help: { type: "boolean", short: "h" },
+} as const;
+
+/** Every configured contract, and which chain `/` goes to, so the log says what was built. */
+function listing(pins: Pins): string {
+  const each = Object.entries(pins.contracts)
+    .map(([chain, address]) => `${chain}:${address}`)
+    .join(" ");
+  return Object.keys(pins.contracts).length === 1 ? each : `${each}, default ${pins.default}`;
 }
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -52,7 +99,7 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
 
   /* An option beats the environment for the whole setting, not per name: a `GW44_CONFIG` exported
      for some other command must not turn an explicit `--pin` into "both given". */
-  async function pinsOf(pinFlag: string | undefined, configFlag: string | undefined): Promise<Pins | null> {
+  async function pinsOf(pinFlag: string | undefined, configFlag: string | undefined): Promise<Configured> {
     const flagged = pinFlag !== undefined || configFlag !== undefined;
     if (!flagged) {
       // Set but empty is a mistake, as it is to the build (#73), not a quiet "unpinned".
@@ -69,8 +116,8 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
       throw new UsageError("a pin and a configuration both given; pick one");
     }
     try {
-      if (config !== undefined) return parsePins(await readJson(config, "configuration"));
-      return pin !== undefined ? parsePin(pin) : null;
+      if (config !== undefined) return { pins: parsePins(await readJson(config, "configuration")), source: config };
+      return pin !== undefined ? { pins: parsePin(pin), source: `pin ${pin}` } : { pins: null, source: "" };
     } catch (error) {
       throw new UsageError(message(error));
     }
@@ -121,34 +168,13 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
     return pins;
   }
 
-  async function get(argv: readonly string[]): Promise<number> {
-    let parsed;
-    try {
-      parsed = parseArgs({
-        args: [...argv],
-        allowPositionals: true,
-        options: {
-          pin: { type: "string" },
-          config: { type: "string" },
-          chains: { type: "string" },
-          rpc: { type: "string", multiple: true },
-          help: { type: "boolean", short: "h" },
-        },
-      });
-    } catch (error) {
-      throw new UsageError(message(error));
-    }
-    const { values, positionals } = parsed;
-    if (values.help === true) {
-      await host.out(new TextEncoder().encode(`${USAGE}\n`));
-      return 0;
-    }
-    const [command, arg, ...extra] = positionals;
-    if (command !== "get" || arg === undefined || extra.length > 0) throw new UsageError(USAGE);
+  async function get(values: GetValues, args: readonly string[]): Promise<number> {
+    const [arg, ...extra] = args;
+    if (arg === undefined || extra.length > 0) throw new UsageError(USAGE);
     if (!URL.canParse(arg)) throw new UsageError(`not a URL: ${JSON.stringify(arg)}`);
 
     const url = new URL(arg);
-    let pins = await pinsOf(values.pin, values.config);
+    let { pins } = await pinsOf(values.pin, values.config);
     const chains = await chainsOf(values.chains ?? host.env["GW44_CHAINS"], values.rpc ?? []);
     const rpc = host.createRpc(chains);
 
@@ -179,10 +205,60 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
     return res.status < 400 ? 0 : 1;
   }
 
+  /* The same assembly and write `make build` runs, over the same compiled templates, so a version
+     of the package writes what its commit's `make build` writes. */
+  async function build(values: BuildValues, args: readonly string[]): Promise<number> {
+    if (args.length > 0) throw new UsageError(USAGE);
+    // Set but empty is refused for the output directory as for the configuration (#73).
+    const outEnv = host.env["GW44_OUT"];
+    if (values.out === undefined && outEnv !== undefined && outEnv.trim() === "") {
+      throw new UsageError("GW44_OUT is set but empty; unset it, or give it a value");
+    }
+    const out = (values.out ?? outEnv ?? "dist").replace(/\/+$/, "") || "/";
+    const { pins, source } = await pinsOf(values.pin, values.config);
+    const chains = await chainsOf(values.chains ?? host.env["GW44_CHAINS"], values.rpc ?? []);
+    if (defaults.templates === undefined) {
+      throw new Error("this gw44 carries no compiled templates; in its repository, run make build");
+    }
+    let endpoints: Chains;
+    try {
+      endpoints = endpointsFor(chains, pins, source);
+    } catch (error) {
+      throw new UsageError(message(error));
+    }
+    const lines = await writeSite(host, out, assemble(defaults.templates, endpoints, pins));
+    const head = pins === null ? `built ${out}/:` : `built ${out}/ (pinned to ${listing(pins)}):`;
+    await host.out(new TextEncoder().encode([head, ...lines.map((l) => `  ${l}`)].join("\n") + "\n"));
+    return 0;
+  }
+
+  async function dispatch(argv: readonly string[]): Promise<number> {
+    let parsed;
+    try {
+      parsed = parseArgs({
+        args: [...argv],
+        allowPositionals: true,
+        options: { ...OPTIONS, out: { type: "string" } },
+      });
+    } catch (error) {
+      throw new UsageError(message(error));
+    }
+    const { values, positionals } = parsed;
+    if (values.help === true) {
+      await host.out(new TextEncoder().encode(`${USAGE}\n`));
+      return 0;
+    }
+    const [command, ...args] = positionals;
+    if (command === "build") return build(values, args);
+    if (command !== "get") throw new UsageError(USAGE);
+    if (values.out !== undefined) throw new UsageError("--out is an option of build, not of get");
+    return get(values, args);
+  }
+
   return {
     async run(argv) {
       try {
-        return await get(argv);
+        return await dispatch(argv);
       } catch (error) {
         if (error instanceof UsageError) {
           host.err(error.message === USAGE ? USAGE : `gw44: ${error.message}`);

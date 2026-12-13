@@ -15,18 +15,20 @@ declare const __GW44_PINS__: Pins | null;
 declare const __GW44_PINNED__: boolean;
 
 export const CHAINS: Chains = __GW44_CHAINS__;
+// Read once, so a pinned template carries one marker for the build to substitute and not two.
+const PINS = __GW44_PINS__;
 
 /**
  * The one place either adapter decides which contract a URL names. A pinned build answers for its
  * configured contracts and reads no hostname; an unpinned build reads the two URL forms as before.
  */
 export const targetOf: (url: URL) => Target | null = __GW44_PINNED__
-  ? (url: URL) => pinnedTarget(url, __GW44_PINS__ as Pins)
+  ? (url: URL) => pinnedTarget(url, PINS as Pins)
   : parseTarget;
 
 /** The build's framing setting for a root document (#57). An unpinned build and a `PIN=` build have
  *  no configuration file to say otherwise, so both take the default. */
-export const FRAME: Frame = (__GW44_PINNED__ ? (__GW44_PINS__ as Pins).frame : undefined) ?? "self";
+export const FRAME: Frame = (__GW44_PINNED__ ? (PINS as Pins).frame : undefined) ?? "self";
 /** Reserved on every origin the gateway serves: the worker answers this path itself with a 404 and
  *  no chain read, so a contract's own resource of this name is shadowed rather than served (#62). */
 export const SW_PATH = "/gw44-sw.js";

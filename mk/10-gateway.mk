@@ -25,7 +25,7 @@ ENGINES ?= chromium
 # Playwright ships Chromium as a headless shell under a different package name from its engine name.
 BROWSER_PACKAGES = $(patsubst chromium,chromium-headless-shell,$(ENGINES))
 
-.PHONY: build serve typecheck test e2e check get clean browsers verify check-site pack publish
+.PHONY: build serve typecheck test e2e check get clean browsers verify check-site pack check-pack publish
 
 node_modules: package.json package-lock.json
 	npm ci
@@ -90,6 +90,9 @@ get: node_modules ## Resolve one gateway URL without a browser: make get URL=<ur
 
 pack: node_modules ## Build the npm package (the gw44 command and library) into npm/lib/
 	node tools/build-npm.ts
+
+check-pack: node_modules ## The packed gw44 build writes what make build writes, byte for byte
+	bash tools/check-pack.sh
 
 # The package is npm/, named outright: `npm publish` with no directory would mean the repository root.
 # Refused off main or with uncommitted changes, so what is published is a commit a reader can find;

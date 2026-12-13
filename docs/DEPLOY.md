@@ -27,7 +27,7 @@ Two boundaries worth knowing before you choose what to put on the domain:
 |:--|:--|
 | A repository for the site | GitHub Pages takes **one** custom domain per repository, so one hostname is one repository. |
 | The domain verified for the account or organisation, **before** the DNS record exists | A record pointing at Pages with no site behind it can be claimed by another GitHub account, which can then serve anything on your hostname. Verify first, then point the record. |
-| Admin on that repository | Pages, deploy keys, secrets and the Actions access setting are all admin-only settings; push access is not enough. |
+| Admin on that repository | Pages and secrets are admin-only settings; push access is not enough. |
 
 Verify the domain under *Settings → Pages → Add a domain* on the account or organisation (not the repository), and add the `TXT` record it shows. This is the step that is easy to postpone and expensive to postpone: while `yourname.example` resolves to `*.github.io` with no site attached, it is unclaimed (#51).
 
@@ -97,7 +97,7 @@ git clone https://github.com/dnznlabs/gw44 && cd gw44
 devbox run -- make build CONFIG=/path/to/your/gw44.json GW44_CHAINS=/path/to/your/chains.json
 ```
 
-While `dnznlabs/gw44` is private the clone needs access of its own — a `gh auth login` on that machine, or the deploy key of § 5. `GW44_CHAINS` defaults to the checkout's own `./chains.json`, which is this project's endpoints and not yours, so pass your file.
+`GW44_CHAINS` defaults to the checkout's own `./chains.json`, which is this project's endpoints and not yours, so pass your file.
 
 It prints one line per file — a sha256, a size and a name — and those three lines are exactly what `expect` takes in § 5. A mistake in either file fails here, in seconds, with the message § 10 lists, rather than in a deploy run. `GW44_OUT=<dir>` puts the output somewhere other than `dist/`, and `PIN=<chain>:<address>` builds for one contract with no configuration file at all (§ 9).
 
@@ -181,8 +181,6 @@ jobs:
       config: gw44.json
       chains: chains.json
       embeds: widget.js
-    secrets:
-      gw44-read-key: ${{ secrets.GW44_READ_KEY }}
 ```
 
 This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/workflows/pages-test.yml); it adds a dispatch input to choose between two committed fixtures, which a project does not need.
@@ -211,35 +209,13 @@ This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/
         809705314a35aa4273d5fba461bec33555765c1aeb6d7e0c3f9f255406e50b40     9260  index.html
 ```
 
-### While `dnznlabs/gw44` is private
+### The deploy key is optional
 
-Two settings are needed, **in this order**, and both need admin ([#86](https://github.com/dnznlabs/gw44/issues/86)):
-
-1. **Organisation access, first.** *`dnznlabs/gw44` → Settings → Actions → General → Access*: "Accessible from repositories in the `dnznlabs` organization". Without it a workflow elsewhere cannot call this one at all, and the failure is about the workflow not being found rather than about permissions.
-2. **A read-only deploy key**, because a caller's own token cannot check out a private repository it does not belong to.
-
-```bash
-ssh-keygen -t ed25519 -N "" -C gw44-read -f gw44-read
-```
-
-- the **public** half, `gw44-read.pub`, goes on *`dnznlabs/gw44` → Settings → **Deploy keys** → Add deploy key*, with **Allow write access** left unticked;
-- the **private** half, `gw44-read`, goes in your repository's *Settings → Secrets and variables → Actions* as `GW44_READ_KEY`;
-- delete both files afterwards, and keep the private half in a password manager if another repository will need the same pair.
-
-**Prove the pair before you spend a run on it.** This is the mistake that cost three runs on 2026-11-21: the private half was in the secret and the public half had never been added to the repository, so the checkout failed with `git@github.com: Permission denied (publickey)` and `fatal: Could not read from remote repository` ([#92](https://github.com/dnznlabs/gw44/issues/92)).
+`dnznlabs/gw44` is public, so a caller needs neither organisation access nor a deploy key, and `gw44-read-key` can be left out. A caller that still passes one — rake did while this repository was private ([#86](https://github.com/dnznlabs/gw44/issues/86)) — has the checkout made with it, so a key no longer on `dnznlabs/gw44` fails the run (§ 10). Remove the secret from the caller, or prove the pair:
 
 ```bash
 ssh -i gw44-read -o IdentitiesOnly=yes -T git@github.com
 # Hi dnznlabs/gw44! You've successfully authenticated, but GitHub does not provide shell access.
-```
-
-The hostname in that answer is the check: a deploy key authenticates as **one repository**, so if the line names another repository or says `Hi <your-username>!`, the key in your hand is not the one on `dnznlabs/gw44`.
-
-Readings for the other two, which need admin on `dnznlabs/gw44`:
-
-```bash
-gh api repos/dnznlabs/gw44/keys --jq '.[]|[.title,.read_only]'   # the key, read_only true
-gh secret list -R <your-repo>                                     # names GW44_READ_KEY
 ```
 
 ## 6 — Embeds
@@ -369,8 +345,7 @@ Failures this project has actually met, with the message each one gives.
 
 | What you see | What it is |
 |:--|:--|
-| `git@github.com: Permission denied (publickey)`, then `fatal: Could not read from remote repository` | the deploy key. The private half is in the secret and the public half is not on `dnznlabs/gw44`, or they are not the same pair. Prove it with the `ssh -T` line in § 5 before spending another run. |
-| the called workflow is not found | organisation access, § 5 setting 1, which has to be on before a caller can reference a private repository's workflow at all. |
+| `git@github.com: Permission denied (publickey)`, then `fatal: Could not read from remote repository` | a deploy key the caller passes that is not on `dnznlabs/gw44`, or not the same pair ([#92](https://github.com/dnznlabs/gw44/issues/92)). The key is optional: remove `gw44-read-key` from the caller, or prove the pair with the `ssh -T` line in § 5. |
 | `gw44-ref must be a full 40-character commit SHA; got 'main'` | `gw44-ref` is a branch or a tag. Pin the commit. |
 | `<name> is empty; both config and chains are required`, or `<name> names no file in this repository: …` | a path input is empty or points at nothing. Both are checked before the build. |
 | `the build is not pinned; refusing to deploy an unpinned gateway` | neither `config` nor a pin reached the build, so it would have served every chain in the chains file at every URL. |

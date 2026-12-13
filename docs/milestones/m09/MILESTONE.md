@@ -29,7 +29,7 @@ Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which ch
 ## Needs from the Product Owner
 
 - **Decided 2026-12-13: publishing from CI.** Trusted publishing from a tag-triggered workflow, with the version bump still a reviewed PR (decision 16). Rejected: publishing by hand, which leaves criterion 4 to a hash list nobody checks unless they go looking.
-- **Action: trusted publishing on npm.** Link `dnznlabs/gw44` and its publish workflow to `@dnzn/gw44` in the package's npm settings, which is the Product Owner's account. Needed by m09-t02.
+- **Action: trusted publishing on npm.** In `@dnzn/gw44`'s npm settings, a GitHub Actions trusted publisher: `dnznlabs` / `gw44`, workflow `publish.yml`, environment `npm`. And on GitHub, an environment `npm` with the Product Owner as required reviewer and a `v*` tag rule, so a tag alone cannot publish. Both are the Product Owner's accounts; m09-t02 writes `.github/workflows/publish.yml` to match. Disallowing tokens on npm waits until the first CI publish has worked.
 - **Approval of this milestone**, which is new work on gw44 while it is the focus.
 
 ## Tasks

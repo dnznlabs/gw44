@@ -22,6 +22,8 @@ export function createNodeHost(): CliHost {
     createRpc: (chains) => createFetchRpc(chains),
     async fetchText(url) {
       const res = await fetch(url, { signal: AbortSignal.timeout(PAGE_MS) });
+      // The root is the shell with a 200; anything else is the host's error, not a page without a recipe.
+      if (!res.ok) throw new Error(`${url.href} answered ${res.status}`);
       // Read whole and then capped, rather than streamed: a shell is under 10 kB, and a host that
       // sends more than the cap is not serving one.
       const bytes = new Uint8Array(await res.arrayBuffer());

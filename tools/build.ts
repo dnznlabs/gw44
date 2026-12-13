@@ -7,7 +7,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { type Pins, parsePin, parsePins } from "../src/core/target.ts";
-import { readChains } from "./chains.ts";
+import { readChains } from "../src/adapters/rpc/chains.ts";
+import { writeRecipe } from "../src/core/recipe.ts";
 import { inlineBoot } from "./inline.ts";
 
 const out = process.env["GW44_OUT"] ?? "dist";
@@ -88,7 +89,12 @@ const [sw, boot, shell] = await Promise.all([
   bundle("src/adapters/sw/boot.ts"),
   readFile("src/adapters/sw/shell.html", "utf8"),
 ]);
-const page = inlineBoot(shell, boot);
+/* The recipe goes in after the boot script, whose escaping leaves no `<!--` for a marker to match.
+   An ordinary build has none: there the hostname is what names the contract. */
+const recipe = pins === null ? null : writeRecipe(pins, endpoints[pins.default]?.[0] ?? "");
+const page = inlineBoot(shell, boot)
+  .replace("<!--@config@-->", () => recipe?.config ?? "")
+  .replace("<!--@recipe@-->", () => recipe?.text ?? "");
 
 await mkdir(out, { recursive: true });
 

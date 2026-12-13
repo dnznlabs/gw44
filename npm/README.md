@@ -8,6 +8,7 @@ A gw44 gateway is a static site that resolves these in the visitor's browser, so
 
 ```bash
 npx @dnzn/gw44 get https://<contract>.<chain>.<base>/
+npx @dnzn/gw44 get https://your-domain.example/<chain>/widget.js
 npx @dnzn/gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
 npx @dnzn/gw44 get https://your-domain.example/<chain>/ --config gw44.json
 npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example
@@ -15,7 +16,7 @@ npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example
 
 The body goes to stdout; the status line and headers go to stderr. It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments. A redirect is printed and not followed.
 
-A gateway on a project's own domain does not name its contract in the URL, so give it with `--pin`, or with `--config` for a project on several chains (`{"default": "<chain>", "contracts": {"<chain>": "<address>"}}`).
+A gateway on a project's own domain does not name its contract in the URL, so the command reads the configuration the site publishes in its own page, says so on stderr, and uses its contracts with its own endpoints. A site that publishes none takes `--pin`, or `--config` for a project on several chains (`{"default": "<chain>", "contracts": {"<chain>": "<address>"}}`); either overrides what the site publishes.
 
 Public endpoints for a few chains are built in. `--rpc` replaces one chain's and `--chains <file>` replaces the list; an endpoint is `https`, or `http` on loopback. One endpoint's answer is taken as the chain's: there is no quorum and no proof, so use an endpoint you trust.
 

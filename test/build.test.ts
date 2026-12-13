@@ -86,3 +86,21 @@ test("a worker over the size cap fails the build before it writes", () => {
   assert.match(run.stderr, /over the 16384 B limit/);
   assert.equal(readFileSync(join(out, "index.html"), "utf8"), SENTINEL, "index.html was overwritten");
 });
+
+/* The recipe (M08 criterion 4): a configured build publishes its configuration in the shell, and an
+   ordinary one publishes none, since there the hostname names the contract. */
+test("a configured build writes its configuration into the shell, and an ordinary one does not", async () => {
+  const { readRecipe } = await import("../src/core/recipe.ts");
+  const config = join(ROOT, "test/fixtures/gw44.two-chains.json");
+  const pinned = tempOut();
+  const plain = tempOut();
+
+  const runs = [build(pinned, { GW44_CONFIG: config }), build(plain)];
+
+  for (const run of runs) assert.equal(run.code, 0, run.stderr);
+  const page = readFileSync(join(pinned, "index.html"), "utf8");
+  assert.deepEqual(readRecipe(page), JSON.parse(readFileSync(config, "utf8")));
+  assert.match(page, /cast call 0x[0-9a-f]{40} 'html\(\)\(string\)' --rpc-url 'https:\/\//);
+  assert.equal(readFileSync(join(pinned, "404.html"), "utf8"), page);
+  assert.equal(readRecipe(readFileSync(join(plain, "index.html"), "utf8")), null);
+});

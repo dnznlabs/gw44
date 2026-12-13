@@ -1,6 +1,6 @@
 import type { GatewayResponse, Rpc } from "./ports.ts";
 import { errorResponse, resolve } from "./resolve.ts";
-import { type Pins, parseTarget, pinnedTarget } from "./target.ts";
+import { type Frame, type Pins, type Target, parseTarget, pinnedTarget } from "./target.ts";
 
 /** What a gateway URL comes to. A redirect is reported and never followed: that is the adapter's. */
 export type GatewayResult =
@@ -26,16 +26,26 @@ export interface Gateway {
  */
 export function createGateway(options: GatewayOptions): Gateway {
   const { rpc, pins = null } = options;
+  const targetOf = pins === null ? parseTarget : (url: URL) => pinnedTarget(url, pins);
+  // The configuration's framing setting too, so a root document's headers are a build's (#57).
+  return composeGateway(rpc, targetOf, pins?.frame ?? "self");
+}
+
+/**
+ * The same composition for an adapter that has already chosen how a URL names a contract. The
+ * worker is that adapter: its build folds the choice to one parser, which a runtime `pins === null`
+ * test would not, and both parsers would ship in every worker.
+ */
+export function composeGateway(rpc: Rpc, targetOf: (url: URL) => Target | null, frame: Frame): Gateway {
   return {
     async get(url) {
       try {
-        const target = pins === null ? parseTarget(url) : pinnedTarget(url, pins);
+        const target = targetOf(url);
         if (target === null) return { kind: "unnamed" };
         if (target.redirect !== undefined) {
           return { kind: "redirect", location: target.redirect, status: target.redirectStatus ?? 308 };
         }
-        // The configuration's framing setting too, so a root document's headers are a build's (#57).
-        return { kind: "response", response: await resolve(target, rpc, pins?.frame ?? "self") };
+        return { kind: "response", response: await resolve(target, rpc, frame) };
       } catch (error) {
         // `pinnedTarget` throws for a path no configured contract answers.
         return { kind: "response", response: errorResponse(error) };

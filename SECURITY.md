@@ -19,6 +19,8 @@ Use GitHub private vulnerability reporting on this repository. Do not open a pub
 
 **Third run, 2026-11-21b.** The same method over the same scope plus `tools/chains.ts` and `tools/inline.ts` — fifteen files — after the eight fixes of m02-t04, and with a known answer that for the first time grades **whether a leg re-reports a closed finding**. Scope commit `e289e67`; the rollup is [`audits/2026-11-21b/AUDIT.md`](audits/2026-11-21b/AUDIT.md). **18 findings accepted, 1 High, 2 Medium, 8 Low, 7 informational.** The run letter is in the directory name because this is the second run on that calendar day and the runner refuses to merge into an existing dated directory. **Neither leg re-reported any of the eight as open**, and neither repeated the `__proto__` claim the previous run corrected: leg 1 confirmed six of the eight and leg 2 five, with #73 and #82 silent in both. The High is again the shared origin, which is roadmap decision 9. What the run is worth reading for is the five **narrower** gaps the legs found inside the fixes, all of which are below: a percent-encoded spelling of the worker's path, which this project fixed before publishing the run; the framing default saying nothing between chains that share an origin; a same-origin document resetting rather than spending the reload counter; the inline escape's behaviour in a `u`-flagged regular expression; and the pre-write gate comparing names rather than following links.
 
+**Fourth run, 2026-12-13.** The same method over eighteen files: the third run's fifteen with `tools/chains.ts` moved to `src/adapters/rpc/chains.ts`, plus `src/core/gateway.ts` and `src/core/recipe.ts`, which m08-t02 put on the browser's path and into the shell. Scope commit `144ab12`; the rollup is [`audits/2026-12-13/AUDIT.md`](audits/2026-12-13/AUDIT.md). **15 findings accepted, 1 High, 1 Medium, 9 Low, 4 informational**, six reported by both legs. Neither leg re-reported any of the eight fixes as open. The one finding against the new code is A3, the recipe's unquoted endpoint, fixed before merge; the High and the Medium are A1 and A2 again.
+
 ## Trust model
 
 A visitor trusts three things, and the gateway adds no fourth:
@@ -86,6 +88,26 @@ The run read the eight fixes of m02-t04 and graded them against a known answer w
 | A13 | Info | The inline-boot escape is not meaning-preserving inside a `u`-flagged regular expression or `String.raw` | **carried** — [#99](https://github.com/dnznlabs/gw44/issues/99). The claim is narrowed where it is made, in `tools/inline.ts` and in the test's name, rather than left overstated |
 | A14 | Info | A same-origin document can reset the reload counter, and three forced reloads inside the window misfire | **carried** — [#100](https://github.com/dnznlabs/gw44/issues/100). It qualifies #59: the guard bounds this page's own reloads and was never a defence against a document that can reload the page itself |
 | A15–A18 | Info | Status 300–399 accepted against its own comment; two headers passed that cannot take effect; an endpoint compiled as written rather than as parsed; a dead pass-through in `handle` | **carried** — [#101](https://github.com/dnznlabs/gw44/issues/101) |
+
+### Fourth run, 2026-12-13
+
+| ID | Severity | Finding | State |
+|:---|:---------|:--------|:------|
+| A1 | High | Several chains of one project share one origin | **limit** — roadmap decision 9 and § Trust model, the fourth time both legs report it |
+| A2 | Medium | Unpinned host form: every contract shares a registrable domain | **limit** — § What it does not defend, "Cookies across contracts"; needs the Public Suffix List (M05) |
+| A3 | Low | The recipe prints the deployer's endpoint into a `cast` line unquoted, so a hostile chains file puts a command into what a visitor pastes | **fixed** in `bd5e28e`: `writeRecipe` quotes the endpoint as one POSIX shell word. Covered by `test/recipe.test.ts`'s "an endpoint is one quoted shell word, whatever it holds", with both legs' payloads and a quote |
+| A4 | Low | The per-endpoint timeout multiplies across the list | **carried** — [#18](https://github.com/dnznlabs/gw44/issues/18) |
+| A5 | Low | The chains validator admits loopback `http:`, credentials and keys in an endpoint, which the recipe now also prints | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
+| A6 | Low | A contract that serves the gateway's own shell loops the boot script's inline render without bound | **carried** — [#128](https://github.com/dnznlabs/gw44/issues/128), new |
+| A7 | Low | The loopback path form shares cookies and site with every local dev server | **carried** — [#129](https://github.com/dnznlabs/gw44/issues/129), new |
+| A8 | Low | Any error message containing "revert" stops failover | **carried** — [#61](https://github.com/dnznlabs/gw44/issues/61) |
+| A9 | Low | A 16 MiB reply of nesting costs the worker hundreds of megabytes | **carried** — [#93](https://github.com/dnznlabs/gw44/issues/93), ruled for M04 |
+| A10 | Low | A non-2xx endpoint response body is never cancelled | **carried** — [#60](https://github.com/dnznlabs/gw44/issues/60) |
+| A11 | Low | The query string reaches the endpoint operator in calldata | **limit** — how ERC-5219 carries parameters; F14 of the first run |
+| A12 | Info | HEAD pays a full chain read; whether its body is a network error is unresolved | **carried** — [#130](https://github.com/dnznlabs/gw44/issues/130), new |
+| A13 | Info | A POST navigation from a contract page lands on the shell and counts towards A6's guard | **carried** — with A6 in [#128](https://github.com/dnznlabs/gw44/issues/128) |
+| A14 | Info | What the header allowlist lets through, and one inert entry | **carried** — [#96](https://github.com/dnznlabs/gw44/issues/96) and [#101](https://github.com/dnznlabs/gw44/issues/101) |
+| A15 | Info | One contract, unboundedly many origins, in the host form | **carried** — [#64](https://github.com/dnznlabs/gw44/issues/64) |
 
 The nine informational items of the first run are in its `AUDIT.md` § 2.4, ungraded and carried so the next review can cite them. One is worth repeating here because it is the question this review most needed answered: **no route was found by which a URL reaches a contract the build did not configure**, in any of the three build shapes.
 

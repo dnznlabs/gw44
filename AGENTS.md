@@ -10,8 +10,8 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 
 ## Repo Structure
 
-- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`. `gateway.ts` is `createGateway()`, URL to result in one call, which every adapter outside the browser goes through; the worker does not import it yet.
-- `src/adapters/rpc/` — `Rpc` adapters: `fetch.ts` (JSON-RPC, ordered failover) and `memory.ts` (a map; the test backend).
+- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`. `gateway.ts` is `createGateway()`, URL to result in one call, which every adapter goes through; the worker uses its `composeGateway()`, so that its build keeps one URL parser.
+- `src/adapters/rpc/` — `Rpc` adapters: `fetch.ts` (JSON-RPC, ordered failover), `memory.ts` (a map; the test backend) and `chains.ts` (the chains file's validator, for the build and the command line).
 - `src/adapters/sw/` — the browser adapter: `sw.ts` the service worker, `boot.ts` the script inlined into `shell.html`.
 - `src/adapters/cli/` — the command line: `cli.ts` behind the `CliHost` port in `host.ts`, with `node.ts` the real host, `memory.ts` the test one and `bin.ts` the published `gw44` command.
 - `src/index.ts` — the npm package's library surface. A name is exported when a consumer needs it.
@@ -47,14 +47,14 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 
 ## Gotchas
 
-- `curl` against the gateway always returns the shell. That is correct. Use `make get URL=…`.
+- `curl` against the gateway always returns the shell. That is correct. Use `make get URL=…`. A pinned or configured build's shell carries the recipe (`src/core/recipe.ts`): the configuration as a `gw44-config` JSON element, which `gw44 get` reads when neither `--pin` nor `--config` is given, and `cast` lines for a person. Its JSON is the `gw44.json` shape and a one-way door once another client reads it.
 - **`UNHONOURABLE_HEADERS` in `src/adapters/sw/fallback.ts` is the list of headers the no-worker fallback cannot honour, and it pairs with the core's `PASSED_HEADERS`.** The fallback writes a contract's bytes into a page whose real headers are the static host's, so anything in that list would silently not apply and it declines instead. **A header added to what the worker passes through is considered for this list**, and a test asserts the pairing for the seven the core passes today. Two of the three conditions are tested in `test/fallback.test.ts` rather than a browser, because the fallback serves only a contract's root. **The check is live since #57**: a root document carries `content-security-policy: frame-ancestors 'self'` by default, and the fallback honours that one value — it renders only at the top level, which is stricter than the policy asks — and declines any other directive, including a wider `frame-ancestors`.
 - **The worker answers `/gw44-sw.js` itself, with a 404 and no chain call, in every build** (#62). Under a pin every path is a resource of the contract, so without it a contract could serve its own bytes at the gateway's own script URL. The browser fetches the worker's script outside the fetch handler, so a worker update is unaffected.
 - **A multi-chain build answers `/favicon.ico` itself, with a 404 and no call.** A one-contract build still asks the contract for it, because there every path is the contract's resource — so Firefox and WebKit, which request a favicon where the headless Chromium shell does not, cost a reverting call per page load on a pinned build and nothing on a configured one (#36).
 - **Any change under `src/adapters/rpc/` moves `gw44-sw.js` and both pages**, because `src/adapters/sw/sw.ts` and `boot.ts` each import `createFetchRpc` from it; a pin changes all three files too. Whether the deployable moved is read from the hashes `make build` prints, never inferred from which source directories were edited.
 - Four tsconfigs are typechecked, because a worker, a page and Node have different globals: `tsconfig.json` (core, command line, tools, unit tests), `.sw.json`, `.dom.json`, `.e2e.json`. `tsconfig.lib.json` is not one of them: it only emits the package's declarations for `make pack`.
 - **`npm pack` with no directory packs the whole repository**, 133 files, because the root `package.json` has no `files`. The root stays `private` so that `npm publish` there is refused; `devbox run -- npm …` always runs at the root, whatever directory it was called from.
-- **A new adapter outside the browser calls `createGateway()`** and does not compose `parseTarget`, `pinnedTarget` and `resolve` itself. `sw.ts` still does, because it is a reviewed file; moving it is m08-t02's.
+- **A new adapter calls `createGateway()`** and does not compose `parseTarget`, `pinnedTarget` and `resolve` itself. The worker calls `composeGateway()` with its build's one parser.
 - `/gw44-sw.js` is reserved on every origin. The worker script must sit at the root to hold scope `/`, since a static host cannot send `Service-Worker-Allowed`.
 - The path form (`/<chain>/<contract>/`) is loopback-only by design. Do not relax `isLoopback` to make a public demo work.
 - In the path form a document's absolute URLs (`/widget.js`) miss the contract. Host form does not have this; it is a limit of local path URLs, not a bug.

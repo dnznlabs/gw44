@@ -68,8 +68,8 @@ Closed.
 
 For M02's scoping.
 
-- **GitHub Pages takes one custom domain per repository**, which is why each project deploys from its own. Both `gw44` and `rake` are private and the organisation's plan allows Pages from a private repository; the deployed site is public either way.
-- **A project's workflow has to read this repository while it is private**: a deploy key or a release artefact, pinned to a commit, with the build's printed hashes checked.
+- **GitHub Pages takes one custom domain per repository**, which is why each project deploys from its own. Both `gw44` and `rake` were private then, and the organisation's plan allows Pages from a private repository; the deployed site is public either way.
+- **A project's workflow had to read this repository while it was private**: a deploy key or a release artefact, pinned to a commit, with the build's printed hashes checked. Public since 2026-11-20, so the key is optional (`docs/DEPLOY.md` § 5).
 - **Pages answers an unknown path with `404.html` and status 404.** The shell should still start the worker; unproven.
 - **`docs/DEPLOY.md` is written here**, by making the deployment; moved from M01's criterion 11.
 - **A project site under `github.io/<repository>/` cannot work**: the worker must sit at the root of its origin, so every deployment needs a custom domain.

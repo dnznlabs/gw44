@@ -8,8 +8,6 @@
 #         config: gw44.json
 #         chains: chains.json
 #         embeds: widget.js
-#       secrets:
-#         gw44-read-key: ${{ secrets.GW44_READ_KEY }}
 #
 # A caller pins this repository by commit, twice: once in `uses:` so the workflow itself is pinned,
 # and once in `gw44-ref` so the checked-out source is. They should be the same commit, and nothing
@@ -53,7 +51,7 @@ on:
         default: false
     secrets:
       gw44-read-key:
-        description: A read-only deploy key for dnznlabs/gw44, needed while that repository is private.
+        description: A read-only deploy key for dnznlabs/gw44. Optional, since that repository is public.
         required: false
 
 permissions:
@@ -98,8 +96,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # `ssh-key` with an empty value is the same as not passing it, so one step covers a caller in
-      # this repository (where the job's token can read it) and a caller elsewhere (where it cannot).
+      # `ssh-key` with an empty value is the same as not passing it, so a caller without a key checks out
+      # over the job's token, which reads this public repository from anywhere.
       - name: Check out gw44 at the pinned commit
         uses: actions/checkout@v7
         with:

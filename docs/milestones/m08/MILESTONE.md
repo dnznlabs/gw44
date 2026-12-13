@@ -22,7 +22,6 @@ Asked for by the Product Owner on 2026-12-03. It is numbered last so that no ref
 - Following redirects, writing a file, or any verb but `get`.
 - `/.well-known/` or any fourth file in the deployable.
 - Verifying an endpoint's answer: M04, for the command line as for the worker.
-- Opening the repository: M05, unchanged (decision 15).
 
 ## Needs from the Product Owner
 

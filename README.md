@@ -80,10 +80,37 @@ Alpha software. Nothing here has been reviewed by anyone but its authors, and th
 ### What it does not do
 
 - **Answer another site's `<script src>`.** A service worker serves its own pages only. A third-party page that embeds `https://<contract>.<chain>.<base>/widget.js` gets the page shell, not the script. This is the limit of having no server, and [the roadmap](docs/ROADMAP.md) carries the decision it forces.
-- **Answer `curl`, crawlers or link previews.** They get the shell too. `make get URL=<url>` resolves a gateway URL through the same code without a browser.
+- **Answer `curl`, crawlers or link previews.** They get the shell too. `npx gw44 get <url>` resolves a gateway URL through the same code without a browser; see [Without a browser](#without-a-browser).
 - **Verify the RPC endpoint.** One endpoint's answer is taken as the chain's.
 - Names and custom domains yet; they are the roadmap's last milestone.
 - IPFS, the other `web3://` resolve modes, compressed `request()` bodies.
+
+### Without a browser
+
+`curl` against a gateway returns the shell, because a static host runs nothing. A script or an agent reads a contract with the same code the service worker runs, from the command line:
+
+```bash
+npx gw44 get https://<contract>.<chain>.<base>/             # body to stdout; status and headers to stderr
+npx gw44 get https://your-domain.example/widget.js --pin <chain>:<address>
+npx gw44 get https://your-domain.example/<chain>/ --config gw44.json
+npx gw44 get <url> --rpc <chain>=https://your-node.example  # your own endpoint, in place of the built-in list
+```
+
+The package is not on npm yet; until it is, `make get URL=<url>` runs the same command from source.
+
+A URL on a project's own domain does not name its contract, so it takes `--pin` or `--config` until the shell says which contract it serves ([M08](docs/milestones/m08/MILESTONE.md)). It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments, and it reports a redirect instead of following it.
+
+The same package is a library, for a program that resolves URLs itself:
+
+```ts
+import { createFetchRpc, createGateway, parsePin } from "gw44";
+
+const gateway = createGateway({ rpc: createFetchRpc({ "1": ["https://your-node.example"] }), pins: parsePin("1:0x…") });
+const result = await gateway.get(new URL("https://any.host/widget.js"));
+if (result.kind === "response") console.log(result.response.status, result.response.body.length);
+```
+
+`rpc` is the one port: anything with `supports()` and `call()` stands in for `createFetchRpc`, and `createMemoryRpc` is the one the tests use.
 
 ## Documentation
 
@@ -107,6 +134,8 @@ make check          # Typecheck, unit tests, browser tests
 make verify         # Prove the gateway serves what a live chain returns (network)
 make browsers       # Install Playwright's browsers for ENGINES
 make get URL=<url>  # Resolve one gateway URL without a browser
+make pack           # Build the npm package (the gw44 command and library) into npm/lib/
+make publish        # Publish it to npm, from main (DRY=1 uploads nothing)
 make build PIN=…    # Build for one contract only (see The pinned build)
 make build CONFIG=… # Build for one project's contract on each of several chains
 make help           # List every command

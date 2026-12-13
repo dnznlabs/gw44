@@ -10,10 +10,13 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 
 ## Repo Structure
 
-- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`.
+- `src/core/` — the gateway, with no I/O: URL to target (`target.ts`), ABI (`abi.ts`), target to response (`resolve.ts`). The one port is `Rpc` in `ports.ts`. `gateway.ts` is `createGateway()`, URL to result in one call, which every adapter outside the browser goes through; the worker does not import it yet.
 - `src/adapters/rpc/` — `Rpc` adapters: `fetch.ts` (JSON-RPC, ordered failover) and `memory.ts` (a map; the test backend).
 - `src/adapters/sw/` — the browser adapter: `sw.ts` the service worker, `boot.ts` the script inlined into `shell.html`.
-- `tools/` — `build.ts` (esbuild to `dist/`), `serve.ts` (a stand-in static host), `get.ts` (resolve a URL from the command line).
+- `src/adapters/cli/` — the command line: `cli.ts` behind the `CliHost` port in `host.ts`, with `node.ts` the real host, `memory.ts` the test one and `bin.ts` the published `gw44` command.
+- `src/index.ts` — the npm package's library surface. A name is exported when a consumer needs it.
+- `npm/` — the published package: its own `package.json` and `README.md`, with `lib/` built into it.
+- `tools/` — `build.ts` (esbuild to `dist/`), `build-npm.ts` (the npm package to `npm/lib/`), `serve.ts` (a stand-in static host), `get.ts` (the command line run from source).
 - `test/*.test.ts` unit, `test/e2e/*.e2e.ts` browser. `mk/*.mk` make targets, `procs/*.yml` the `make serve` processes.
 
 ## Commands
@@ -23,6 +26,8 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 `make e2e` runs the browser suite once per engine in `ENGINES`, in order, stopping at the first failure; default `ENGINES=chromium`, names `chromium`, `firefox`, `webkit`, and any other name is a failure at load rather than a skip. `make browsers` installs them into Playwright's cache (Chromium as `chromium-headless-shell`). CI runs all three; `.github/workflows/ci.yml` is the gate on every push.
 
 `make build PIN=<chain>:<address>` compiles one contract into the deployable: every URL on the origin serves it, the hostname is never read, and only that chain's endpoints are embedded. `make build CONFIG=<file>` does the same for one project's contract on each of several chains, each under `/<chain>/` with `/` redirecting to the default; `PIN` and `CONFIG` together is an error. Both empty is the ordinary build. `GW44_PIN` and `GW44_CONFIG` are the variables the tools read, and `tools/get.ts` honours both, printing a redirect rather than following it.
+
+`make pack` builds the npm package into `npm/lib/`: `cli.js` (the `gw44` command, with `chains.json` compiled in), `index.js` and `types/`. It is a second build with its own tool, and nothing in it reaches a browser or `dist/`. **The package is the `npm/` directory, and is packed or published by naming it**: `npm pack ./npm`, and `make publish` for the release, which runs on `main` with a clean tree, runs `make test`, builds through `prepack` and calls `npm publish ./npm`. `make publish DRY=1` uploads nothing. Publishing is done by hand, after bumping `version` in `npm/package.json`.
 
 `make audit` runs the security review of record: two language models in two harnesses read `audits/SCOPE` independently, blind, in a tree outside the repository, and a third pass reconciles them into `audits/<date>/AUDIT.md`. **It costs rate limit and wall clock — tens of minutes** (2026-11-20: 360 s, 355 s and 233 s for the two legs and the rollup) and needs both CLIs authenticated. `CODEX_MODEL`, `CLAUDE_MODEL` and `AUDIT_DATE` override what it runs. Audits are append-only and preflight refuses a date that already has one; the method, and why the legs run blind, are in `audits/README.md`.
 
@@ -47,7 +52,9 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 - **The worker answers `/gw44-sw.js` itself, with a 404 and no chain call, in every build** (#62). Under a pin every path is a resource of the contract, so without it a contract could serve its own bytes at the gateway's own script URL. The browser fetches the worker's script outside the fetch handler, so a worker update is unaffected.
 - **A multi-chain build answers `/favicon.ico` itself, with a 404 and no call.** A one-contract build still asks the contract for it, because there every path is the contract's resource — so Firefox and WebKit, which request a favicon where the headless Chromium shell does not, cost a reverting call per page load on a pinned build and nothing on a configured one (#36).
 - **Any change under `src/adapters/rpc/` moves `gw44-sw.js` and both pages**, because `src/adapters/sw/sw.ts` and `boot.ts` each import `createFetchRpc` from it; a pin changes all three files too. Whether the deployable moved is read from the hashes `make build` prints, never inferred from which source directories were edited.
-- Four tsconfigs, because a worker, a page and Node have different globals: `tsconfig.json` (core, tools, unit tests), `.sw.json`, `.dom.json`, `.e2e.json`.
+- Four tsconfigs are typechecked, because a worker, a page and Node have different globals: `tsconfig.json` (core, command line, tools, unit tests), `.sw.json`, `.dom.json`, `.e2e.json`. `tsconfig.lib.json` is not one of them: it only emits the package's declarations for `make pack`.
+- **`npm pack` with no directory packs the whole repository**, 133 files, because the root `package.json` has no `files`. The root stays `private` so that `npm publish` there is refused; `devbox run -- npm …` always runs at the root, whatever directory it was called from.
+- **A new adapter outside the browser calls `createGateway()`** and does not compose `parseTarget`, `pinnedTarget` and `resolve` itself. `sw.ts` still does, because it is a reviewed file; moving it is m08-t02's.
 - `/gw44-sw.js` is reserved on every origin. The worker script must sit at the root to hold scope `/`, since a static host cannot send `Service-Worker-Allowed`.
 - The path form (`/<chain>/<contract>/`) is loopback-only by design. Do not relax `isLoopback` to make a public demo work.
 - In the path form a document's absolute URLs (`/widget.js`) miss the contract. Host form does not have this; it is a limit of local path URLs, not a bug.

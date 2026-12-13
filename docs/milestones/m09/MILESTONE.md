@@ -2,13 +2,13 @@
 
 Status: proposed 2026-12-13 · not started
 
-A project builds its gateway from a published version of `@dnzn/gw44`, not from a checkout of this repository at a commit. `npx @dnzn/gw44@<version> build --config gw44.json --chains chains.json` writes the same three files `make build` writes today, byte for byte, with no clone, no devbox and no bundler on the deployer's machine; the reusable workflow takes a version instead of a 40-character commit.
+A project builds its gateway from a published version of `@dnzn/gw44`, not from a checkout of this repository at a commit. `npx @dnzn/gw44@<version> build --config gw44.json --chains chains.json` writes the same three files `make build` writes at the commit that version was published from, byte for byte, with no clone, no devbox and no bundler on the deployer's machine; the reusable workflow builds from a package version instead of checking out this repository at a second pinned commit.
 
 Asked for by the Product Owner on 2026-12-13, once the command line was published (M08). It runs outside the roadmap's order, as M08 does, and is numbered after it.
 
 ## Why
 
-Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which checks out this repository, installs its toolchain through devbox and runs `tools/build.ts` with esbuild. That works, and it ties every project to this repository's toolchain and to a commit hash nobody can read. A package version is the unit a deployer already understands, it builds anywhere Node runs — a laptop, another CI, another static host — and two people with the same version and the same two files get the same three hashes.
+Today a project's workflow calls `deploy-pages.yml` and passes it a commit (`gw44-ref`), which it checks out, installs its toolchain through devbox and runs `tools/build.ts` with esbuild. That works, and it ties every project to this repository's toolchain and to a build commit nobody can read; the `uses:` pin on the workflow file itself stays. A package version is the unit a deployer already understands, it builds anywhere Node runs — a laptop, another CI, another static host — and two people with the same version and the same two files get the same three hashes.
 
 ## Acceptance criteria
 
@@ -23,7 +23,7 @@ Today a project's workflow calls `deploy-pages.yml` pinned to a commit, which ch
 
 - Changing what the gateway does. The three files' behaviour and the recipe are M01 to M08's. Their bytes and hashes change once, when `make build` moves onto the templates (criterion 2); every deployment's `expect` is re-read at its next deploy, as at any gw44 upgrade.
 - Hosts other than GitHub Pages in the workflow. `build` makes them possible; a second reusable workflow waits for a project that needs one.
-- Moving rake and drop. Each adopts it in its own redeploy (rake#454, drop#139), under its own focus.
+- Moving rake and drop. Each adopts it in its own redeploy (rake#454, drop#139), under its own focus, and preferably after m09-t01 lands, so each re-reads `expect` once rather than twice.
 - Removing the commit-pinned path at once. `gw44-ref` keeps working until no caller uses it, and is removed then.
 
 ## Needs from the Product Owner

@@ -95,7 +95,7 @@ The run read the eight fixes of m02-t04 and graded them against a known answer w
 |:---|:---------|:--------|:------|
 | A1 | High | Several chains of one project share one origin | **limit** — roadmap decision 9 and § Trust model, the fourth time both legs report it |
 | A2 | Medium | Unpinned host form: every contract shares a registrable domain | **limit** — § What it does not defend, "Cookies across contracts"; needs the Public Suffix List (M05) |
-| A3 | Low | The recipe prints the deployer's endpoint into a `cast` line unquoted, so a hostile chains file puts a command into what a visitor pastes | **fixed** in the commit after `144ab12`: `writeRecipe` quotes the endpoint as one POSIX shell word. Covered by `test/recipe.test.ts`'s "an endpoint is one quoted shell word, whatever it holds", with both legs' payloads and a quote |
+| A3 | Low | The recipe prints the deployer's endpoint into a `cast` line unquoted, so a hostile chains file puts a command into what a visitor pastes | **fixed** in `bd5e28e`: `writeRecipe` quotes the endpoint as one POSIX shell word. Covered by `test/recipe.test.ts`'s "an endpoint is one quoted shell word, whatever it holds", with both legs' payloads and a quote |
 | A4 | Low | The per-endpoint timeout multiplies across the list | **carried** — [#18](https://github.com/dnznlabs/gw44/issues/18) |
 | A5 | Low | The chains validator admits loopback `http:`, credentials and keys in an endpoint, which the recipe now also prints | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
 | A6 | Low | A contract that serves the gateway's own shell loops the boot script's inline render without bound | **carried** — [#128](https://github.com/dnznlabs/gw44/issues/128), new |

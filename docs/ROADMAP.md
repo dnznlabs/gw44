@@ -15,8 +15,8 @@ Milestones run in order. A milestone is done when every acceptance criterion in 
 | M05 — Public gateway | `gw44.link` serves any contract, on static hosting, with the base domain on the Public Suffix List | not started |
 | M06 — Names | A contract is reachable by a name its owner already holds (`<name>.ens.<base>`, `<name>.wei.<base>`, `<name>.gwei.<base>`) | not started |
 | M07 — Registry | A paid on-chain registry gives a contract a short name (`<name>.<base>`) or an outside domain, with certificates for registered domains issued by automation off chain, and payment through Dues | not started |
-| [M08 — Without a browser](milestones/m08/MILESTONE.md) | A script, an agent or another program reads a contract's application with no browser and no gateway server: an npm package, and a shell that says what it serves | in flight; outside the order below |
-| [M09 — Build from the package](milestones/m09/MILESTONE.md) | A project builds its gateway from a published version of `@dnzn/gw44`, byte for byte what `make build` writes, and the reusable workflow takes a version instead of a commit | proposed 2026-12-13; outside the order below |
+| [M08 — Without a browser](milestones/m08/MILESTONE.md) | A script, an agent or another program reads a contract's application with no browser and no gateway server: an npm package, and a shell that says what it serves | done 2026-12-13; outside the order below |
+| [M09 — Build from the package](milestones/m09/MILESTONE.md) | A project builds its gateway from a published version of `@dnzn/gw44`, byte for byte what `make build` writes, and the reusable workflow builds from a version instead of a checkout | proposed 2026-12-13; outside the order below |
 
 `MILESTONE.md` for each later milestone is written when the one before it is under way. The MVP is M01; M02 is what puts it in front of users. Milestones were renumbered on 2026-11-20: the public gateway was M02 and is M05, names were M05 and are M06, the registry was M06 and is M07.
 
@@ -38,7 +38,7 @@ M06 follows because a name adds a second lookup to the same endpoints. Its scopi
 
 M07 is the first milestone with a contract, a fee and a job that runs off chain, so it is scoped as its own piece of work with its own review. It follows M06 because the name forms there need no contract and settle how a named origin resolves, which the registry then reuses.
 
-M08 is outside this order. It was asked for on 2026-12-03 and is numbered last so that no reference to an earlier milestone moves. Its first task changes no file a visitor's browser runs; its second does, and waits for the focus.
+M08 is outside this order. It was asked for on 2026-12-03 and is numbered last so that no reference to an earlier milestone moves. It shipped `@dnzn/gw44` on npm and a shell that publishes its configuration, and closed on 2026-12-13.
 
 M09 is outside the order too, asked for on 2026-12-13 once the command line was published. It changes how the deployable is produced and where from, and nothing a visitor runs.
 

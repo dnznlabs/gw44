@@ -18,6 +18,8 @@ Three files: `index.html`, its copy `404.html`, and `gw44-sw.js`. The first visi
 
 Two boundaries worth knowing before you choose what to put on the domain:
 
+- **Every endpoint in your chains file is public.** It is compiled into `gw44-sw.js`, which anyone can download, every visitor's browser sends it with each call, and the page names the default chain's first endpoint in the lines it shows `curl`. A provider that puts an API key in the URL (`…/v2/<key>`) publishes that key: use a keyless public endpoint, or a key the provider restricts to your domain ([#94](https://github.com/dnznlabs/gw44/issues/94)).
+
 - **The chains of one project share one origin** (roadmap decision 9). Built for several chains, the gateway serves each under `/<chain>/`. That is a path, not a browser boundary: the chains share storage, the service worker registration and any wallet permission the visitor has granted. Each chain is only as safe as the weakest contract configured beside it.
 - **A testnet contract belongs on your mainnet origin only if the same owner controls it** (roadmap decision 11). It shares all of the above with the mainnet application, and a testnet owner key is usually held more loosely than a mainnet one. If your testnet contract is owned by the same account as your mainnet contract, under the same signers and threshold, you may list its chain beside the mainnet ones; otherwise deploy testnets to a separate hostname. When you do list one, put a mainnet chain first in the chains file once you have one, because the first chain is where `/` lands, and make sure your application says which network it is showing.
 
@@ -251,7 +253,17 @@ curl -fsS https://your-host/1/widget.js -o /tmp/embed.js \
 
 ## 7 — Checking a deployment
 
-Both targets are run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref` — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
+**Without a browser, first.** The quickest check needs no checkout: a page built from gw44 `b743541` or later publishes its configuration, and the command line reads it.
+
+```bash
+npx --prefer-online @dnzn/gw44@latest get https://your-host/1/widget.js
+# config: 1:0x… (default 1), read from https://your-host
+# 200 8525 B 250 ms
+```
+
+The `config:` line is what your page says it serves; if it names the wrong contract, the deploy used the wrong `gw44.json`. `curl https://your-host/` shows the same, with the `cast` calls that read each document by hand.
+
+The two thorough checks, `make check-site` and `make verify`, run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref` — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
 
 ```bash
 devbox run -- make browsers ENGINES="chromium firefox webkit"

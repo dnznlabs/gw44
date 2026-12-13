@@ -16,6 +16,7 @@ Milestones run in order. A milestone is done when every acceptance criterion in 
 | M06 — Names | A contract is reachable by a name its owner already holds (`<name>.ens.<base>`, `<name>.wei.<base>`, `<name>.gwei.<base>`) | not started |
 | M07 — Registry | A paid on-chain registry gives a contract a short name (`<name>.<base>`) or an outside domain, with certificates for registered domains issued by automation off chain, and payment through Dues | not started |
 | [M08 — Without a browser](milestones/m08/MILESTONE.md) | A script, an agent or another program reads a contract's application with no browser and no gateway server: an npm package, and a shell that says what it serves | done 2026-12-13; outside the order below |
+| [M09 — Build from the package](milestones/m09/MILESTONE.md) | A project builds its gateway from a published version of `@dnzn/gw44`, byte for byte what `make build` writes, and the reusable workflow builds from a version instead of a checkout | proposed 2026-12-13; outside the order below |
 
 `MILESTONE.md` for each later milestone is written when the one before it is under way. The MVP is M01; M02 is what puts it in front of users. Milestones were renumbered on 2026-11-20: the public gateway was M02 and is M05, names were M05 and are M06, the registry was M06 and is M07.
 
@@ -38,6 +39,8 @@ M06 follows because a name adds a second lookup to the same endpoints. Its scopi
 M07 is the first milestone with a contract, a fee and a job that runs off chain, so it is scoped as its own piece of work with its own review. It follows M06 because the name forms there need no contract and settle how a named origin resolves, which the registry then reuses.
 
 M08 is outside this order. It was asked for on 2026-12-03 and is numbered last so that no reference to an earlier milestone moves. It shipped `@dnzn/gw44` on npm and a shell that publishes its configuration, and closed on 2026-12-13.
+
+M09 is outside the order too, asked for on 2026-12-13 once the command line was published. It changes how the deployable is produced and where from, and nothing a visitor runs.
 
 ## Decisions
 
@@ -63,6 +66,8 @@ Closed.
 13. **A project's main page cannot be framed by another site unless the project says so** (2026-11-21, [#57](https://github.com/dnznlabs/gw44/issues/57)). A root document is served with `frame-ancestors 'self'` by default; `"frame": "any"` in the configuration file removes it. The contract cannot set this itself, because `html()` returns no headers, and a wallet application that any site can frame invites an overlay on its Connect and Sign buttons. Rejected: no default, leaving it to each project to know; a free-form policy in the configuration, which turns the gateway into the place a project's security headers live.
 14. **The gateway does not ask the browser to check for a new version; the browser already does** (2026-11-21, [#114](https://github.com/dnznlabs/gw44/issues/114)). After a redeploy, a returning visitor's next navigation starts the browser's own update check in the background, and the navigation after that runs the new build: measured locally in Chromium, Firefox and WebKit, about five seconds apart, with the browser left open. An earlier reading on the test site said navigating never caused the check; it was taken with an automated browser, and closing the browser straight after each load reproduces it. Nothing is built: no update call in the worker, no configuration key, and no line a project has to add to its own document. Still to be read once: the same on GitHub Pages, which serves the worker's file with a ten-minute cache lifetime that the registration is set to bypass ([#85](https://github.com/dnznlabs/gw44/issues/85)).
 15. **The npm package is published before M05** (2026-12-03, amended 2026-12-13). `@dnzn/gw44` on npm carries the command line and the library, bundled from the core. A script or an agent cannot read a gateway with `curl`, and that blocks use more than waiting for M05 costs. It adds no server: the package reads the chain from the caller's machine. The package is its own directory with its own README, so nothing else in the repository ships with it. The name is `@dnzn/gw44`, beside `@dnzn/dxkit`, and the command it installs is still `gw44`. The bare `gw44` was chosen first and refused by npm at the first publish on 2026-12-13, as too similar to `aws4`. The npm organisation `dnznlabs` is held so that it cannot be squatted, and publishes nothing. Rejected: building it now and publishing at M05.
+
+16. **The package is published from CI, with provenance** (2026-12-13). A version is a tag pushed after a reviewed version bump; a GitHub Actions workflow builds and publishes it through npm trusted publishing, so no npm token is stored and every version names the commit it was built from. Needed once a deployment is built from the package (M09), because the npm version then replaces a reviewed commit as what a project trusts. Rejected: `make publish` by hand, which cannot carry provenance.
 
 ## Findings carried forward
 

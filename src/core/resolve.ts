@@ -76,8 +76,9 @@ async function request(target: Target, rpc: Rpc): Promise<GatewayResponse> {
   for (const [rawKey, value] of result.headers) {
     const key = rawKey.toLowerCase();
     // A synthesized response is not content-decoded by the browser; garbage is worse than a 502.
+    // The value is the contract's, so it stays out of the message, which reaches a body and a terminal.
     if (key === "content-encoding" && value.toLowerCase() !== "identity") {
-      throw new GatewayError("bad-response", `content-encoding ${value} is not supported`);
+      throw new GatewayError("bad-response", "the contract's content-encoding is not supported");
     }
     if (!PASSED_HEADERS.has(key) || !HEADER_VALUE.test(value)) continue;
     if (key === "content-type") type = value;

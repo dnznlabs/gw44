@@ -125,11 +125,11 @@ The run read the eight fixes of m02-t04 and graded them against a known answer w
 | A8 | Low | The 16 MiB cap is per call; concurrent sub-resources multiply it | **carried** — [#69](https://github.com/dnznlabs/gw44/issues/69) and [#93](https://github.com/dnznlabs/gw44/issues/93), ruled for M04 |
 | A9 | Low | RPC endpoint redirects are followed | **carried** — [#70](https://github.com/dnznlabs/gw44/issues/70) |
 | A10 | Low | The chains validator admits loopback `http:` into a public build | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
-| A11 | Low | A contract's `content-encoding` value reaches the terminal raw under `gw44 get` | **carried** — [#141](https://github.com/dnznlabs/gw44/issues/141), new |
+| A11 | Low | A contract's `content-encoding` value reaches the terminal raw under `gw44 get` | **fixed** in `a5acf3e`: the value is left out of the message, which also reached the worker's 502 body. Covered by `test/resolve.test.ts`'s "a refused content-encoding is not echoed into the error body", failing at the parent |
 | A12 | Low | The reload guard's window runs from the previous attempt, so a boot cycle over 10 s never trips it | **carried** — [#142](https://github.com/dnznlabs/gw44/issues/142), new; one leg, not yet reproduced |
 | A13 | Info | The query string reaches the endpoint operator in calldata | **limit** — how ERC-5219 carries parameters; F14 of the first run |
 | A14 | Info | A keyed endpoint is published in the recipe and both bundles | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
-| A15 | Info | `--rpc __proto__=<url>` is dropped rather than refused | **carried** — [#143](https://github.com/dnznlabs/gw44/issues/143), new |
+| A15 | Info | `--rpc __proto__=<url>` is dropped rather than refused | **fixed** in `a5acf3e`: the override is defined as an own key, so `parseChains` refuses it. Covered by `test/cli.test.ts`'s argument-mistakes case, failing at the parent |
 | A16 | Info | An endpoint containing `__GW44_PINS__` changes the template's marker count | **accepted** — the build refuses it, which is the marker check working; the leg found no injection |
 | A17 | Info | The deployed worker has no kill switch | **carried** — [#145](https://github.com/dnznlabs/gw44/issues/145), new; a decision for the Product Owner |
 

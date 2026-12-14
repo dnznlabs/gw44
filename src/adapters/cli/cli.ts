@@ -134,7 +134,8 @@ export function createCli(host: CliHost, defaults: CliDefaults): Cli {
         if (chain === undefined || endpoint === undefined) {
           throw new Error(`--rpc must be <chain>=<url>; got ${JSON.stringify(override)}`);
         }
-        chains[chain] = [endpoint];
+        // Defined, not assigned: `__proto__` must be an own key for parseChains to refuse (#143).
+        Object.defineProperty(chains, chain, { value: [endpoint], enumerable: true, writable: true, configurable: true });
       }
       return parseChains(chains);
     } catch (error) {

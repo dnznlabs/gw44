@@ -268,7 +268,15 @@ npx --prefer-online @dnzn/gw44@latest get https://your-host/1/widget.js
 
 The `config:` line is what your page says it serves; if it names the wrong contract, the deploy used the wrong `gw44.json`. `curl https://your-host/` shows the same, with the `cast` calls that read each document by hand.
 
-The two thorough checks, `make check-site` and `make verify`, run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref`, or the one your `gw44-version` was published from, which `npm view @dnzn/gw44@<version> gitHead` prints — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
+A version's provenance names the commit and the workflow it was built from, and is the record to trust over the tag, which can be moved. The registry's record carries no `gitHead` for a version published from CI, so read the commit from the attestation instead:
+
+```
+curl -s https://registry.npmjs.org/-/npm/v1/attestations/@dnzn%2fgw44@<version> | jq -r '.attestations[].bundle.dsseEnvelope.payload' | base64 -d | jq -r '.predicate.buildDefinition | select(.) | .resolvedDependencies[0].digest.gitCommit + " " + .externalParameters.workflow.path'
+```
+
+It prints the commit and `.github/workflows/publish.yml`, and the commit should be the one `git rev-list -n1 v<version>` prints.
+
+The two thorough checks, `make check-site` and `make verify`, run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref`, or the one your `gw44-version` was published from, which is the tag `v<version>` (`git checkout v<version>`) — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
 
 ```bash
 devbox run -- make browsers ENGINES="chromium firefox webkit"

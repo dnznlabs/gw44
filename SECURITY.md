@@ -156,7 +156,7 @@ reviewed commit   cb896e6bb2e3f2db0bffa150e68e509f87191ea0
 build             devbox run -- make build
 ```
 
-`npx @dnzn/gw44@<version> build` writes the same files when the version's scoped files match that commit. To check, read the commit the version was published from (its provenance, or `npm view @dnzn/gw44@<version> gitHead`), then confirm `git diff cb896e6 <that commit> -- $(grep -v '^#' audits/SCOPE)` prints nothing.
+`npx @dnzn/gw44@<version> build` writes the same files when the version's scoped files match that commit. To check, read the commit the version was published from (its provenance, read as [`docs/DEPLOY.md`](docs/DEPLOY.md) § 7 shows), then confirm `git diff cb896e6 <that commit> -- $(grep -v '^#' audits/SCOPE)` prints nothing.
 
 At that commit the unpinned build writes three files, and `make build` prints their hashes as it writes them:
 

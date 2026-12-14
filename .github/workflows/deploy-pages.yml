@@ -4,7 +4,7 @@
 #     deploy:
 #       uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@<40-hex commit>
 #       with:
-#         gw44-version: 0.3.0
+#         gw44-version: 0.4.0
 #         config: gw44.json
 #         chains: chains.json
 #         embeds: widget.js
@@ -28,7 +28,7 @@ on:
   workflow_call:
     inputs:
       gw44-version:
-        description: The @dnzn/gw44 version to build with, exact (0.3.0). Give this or gw44-ref, not both.
+        description: The @dnzn/gw44 version to build with, exact (0.4.0). Give this or gw44-ref, not both.
         required: false
         type: string
         default: ""
@@ -100,7 +100,7 @@ jobs:
           fi
           if [ -n "$GW44_VERSION" ]; then
             if ! printf '%s' "$GW44_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "gw44-version must be an exact version such as 0.3.0; got '$GW44_VERSION'" >&2
+              echo "gw44-version must be an exact version such as 0.4.0; got '$GW44_VERSION'" >&2
               exit 1
             fi
             exit 0

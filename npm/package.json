@@ -1,6 +1,6 @@
 {
   "name": "@dnzn/gw44",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Read an application a contract serves through ERC-8244 html() and ERC-5219 request(), from a command line or a program",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/dnznlabs/gw44.git", "directory": "npm" },

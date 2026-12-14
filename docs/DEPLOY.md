@@ -116,7 +116,7 @@ devbox run -- make get URL="https://anything.invalid/<chain>/" CONFIG=/path/to/y
 # content-security-policy: frame-ancestors 'self'
 ```
 
-The hostname is ignored under a configuration, so any URL will do; what you are reading is the status and the size. **The command exits 0 either way**, so read the status line rather than the exit code — and the two failures look different, which is useful:
+The hostname is ignored under a configuration, so any URL will do; what you are reading is the status and the size. A status of 400 or more exits 1 and the status line says which; a redirect exits 0 with no body and a `location:` line, so exit 0 alone does not mean a document arrived. Read the status line, and the two failures look different, which is useful:
 
 | Reading | What it is |
 |:--|:--|

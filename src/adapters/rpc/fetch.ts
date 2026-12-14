@@ -29,9 +29,39 @@ async function readCapped(res: Response, maxBytes: number): Promise<string> {
     seen += value.length;
     if (seen > maxBytes) {
       await reader.cancel();
-      throw new Error("response exceeds the size cap");
+      throw new EndpointFailure("too large");
     }
     out += text.decode(value, { stream: true });
+  }
+}
+
+/** Why one endpoint gave no answer, in the word the final error shows for it (#124). */
+class EndpointFailure extends Error {}
+
+/** `AbortSignal.timeout` where the engine has it; an `AbortController` and a timer where it does not,
+ *  so an old engine gets the same bound rather than every endpoint "failing" before a request (#97). */
+function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
+/** The final error, naming each endpoint's host and why it failed. The hosts come from the build's
+ *  chains file, which is compiled into the public worker, never from the visitor's URL. */
+function noAnswer(chain: string, failures: [host: string, why: string][]): GatewayError {
+  const each = failures.map(([host, why]) => `${host} (${why})`).join(", ");
+  const blocked = failures.every(([, why]) => why === "unreachable")
+    ? "; this device could not connect to any of them, and a VPN, DNS filter or ad blocker is the common cause"
+    : "";
+  return new GatewayError("upstream", `no RPC endpoint for chain ${chain} answered: ${each}${blocked}`);
+}
+
+function hostOf(endpoint: string): string {
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return "an endpoint";
   }
 }
 
@@ -54,27 +84,52 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
   const { timeoutMs = 10_000, maxBytes = 16 * 1024 * 1024 } = options;
   const send = options.fetch ?? fetch;
 
+  /* Each stage throws its own `EndpointFailure`, so the word is decided where the failure is known
+     rather than guessed afterwards from an error's type, which differs between engines. A request
+     the signal aborted is a timeout whatever the engine rejected with. */
   async function callOne(endpoint: string, to: string, data: string): Promise<Uint8Array> {
-    const res = await send(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
-      signal: AbortSignal.timeout(timeoutMs),
-      credentials: "omit",
-      cache: "no-store",
-      referrerPolicy: "no-referrer",
-    });
+    const signal = timeoutSignal(timeoutMs);
+    const lost = (): EndpointFailure => new EndpointFailure(signal.aborted ? "timed out" : "unreachable");
+    let res: Response;
+    try {
+      res = await send(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
+        signal,
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+      });
+    } catch {
+      throw lost();
+    }
     /* A non-2xx body is not an answer, whatever it contains. Without this, a 429 or a 500 whose
        body happened to be JSON-RPC-shaped would be believed and failover would not happen. */
-    if (!res.ok) throw new Error(`endpoint returned HTTP ${res.status}`);
-    const text = await readCapped(res, maxBytes);
-    const reply = JSON.parse(text) as JsonRpcReply;
+    if (!res.ok) throw new EndpointFailure(`HTTP ${res.status}`);
+    let text: string;
+    try {
+      text = await readCapped(res, maxBytes);
+    } catch (error) {
+      if (error instanceof EndpointFailure) throw error;
+      throw lost();
+    }
+    let reply: JsonRpcReply;
+    try {
+      reply = JSON.parse(text) as JsonRpcReply;
+    } catch {
+      throw new EndpointFailure("not JSON-RPC");
+    }
     if (reply.error) {
       if (isRevert(reply.error)) throw new RpcRevert();
-      throw new Error("endpoint returned an error");
+      throw new EndpointFailure("rpc error");
     }
-    if (typeof reply.result !== "string") throw new Error("endpoint returned no result");
-    return hexToBytes(reply.result);
+    if (typeof reply.result !== "string") throw new EndpointFailure("no result");
+    try {
+      return hexToBytes(reply.result);
+    } catch {
+      throw new EndpointFailure("not hex");
+    }
   }
 
   return {
@@ -82,15 +137,17 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
     async call(chain, to, data) {
       const endpoints = chains[chain] ?? [];
       if (endpoints.length === 0) throw new GatewayError("unknown-chain", `chain ${chain} is not configured`);
+      const failures: [string, string][] = [];
       for (const endpoint of endpoints) {
         try {
           return await callOne(endpoint, to, data);
         } catch (error) {
           if (error instanceof RpcRevert) throw error;
-          // Deliberately swallowed: the next endpoint is the handling.
+          // Kept, not thrown: the next endpoint is the handling, and the reason goes in the final error.
+          failures.push([hostOf(endpoint), error instanceof EndpointFailure ? error.message : "failed"]);
         }
       }
-      throw new GatewayError("upstream", `no RPC endpoint for chain ${chain} answered`);
+      throw noAnswer(chain, failures);
     },
   };
 }

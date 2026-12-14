@@ -219,3 +219,119 @@ test("the timeout is per endpoint: two stalling endpoints cost two timeouts, not
   assert.deepEqual(calls, ["https://one.invalid", "https://two.invalid"]);
   assert.ok(took >= 110, `two 60 ms stalls finished in ${took} ms, so a budget now spans the list`);
 });
+
+async function messageOf(run: Promise<unknown>): Promise<string> {
+  try {
+    await run;
+    return "resolved";
+  } catch (error) {
+    return error instanceof GatewayError ? error.message : `unexpected: ${String(error)}`;
+  }
+}
+
+/* #124: each endpoint's reason, by host, in the order tried. The words are what a visitor's
+   screenshot carries, so they are asserted exactly. */
+for (const [why, answer] of [
+  ["unreachable", async () => Promise.reject<Response>(new TypeError("Failed to fetch"))],
+  ["HTTP 429", async () => new Response("{}", { status: 429 })],
+  ["rpc error", async () => reply({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "internal" } })],
+  ["no result", async () => reply({ jsonrpc: "2.0", id: 1 })],
+  ["not JSON-RPC", async () => new Response("<html>", { status: 200 })],
+  ["not hex", async () => reply({ jsonrpc: "2.0", id: 1, result: "nope" })],
+] as const) {
+  test(`a failure the error names as "${why}"`, async () => {
+    const rpc = createFetchRpc(ONE, { fetch: answer as typeof fetch });
+
+    const message = await messageOf(rpc.call("1", ADDRESS, CALLDATA));
+
+    const tail = why === "unreachable" ? "; this device could not connect to any of them" : "";
+    assert.ok(
+      message.startsWith(`no RPC endpoint for chain 1 answered: one.invalid (${why})${tail}`),
+      message,
+    );
+  });
+}
+
+test("each endpoint is named with its own reason, and the blocked hint needs every one unreachable", async () => {
+  const { fetch: f } = recorder(async (endpoint) =>
+    endpoint === "https://one.invalid"
+      ? await Promise.reject<Response>(new TypeError("Failed to fetch"))
+      : new Response("{}", { status: 503 }),
+  );
+  const rpc = createFetchRpc(TWO, { fetch: f });
+
+  const message = await messageOf(rpc.call("1", ADDRESS, CALLDATA));
+
+  assert.equal(message, "no RPC endpoint for chain 1 answered: one.invalid (unreachable), two.invalid (HTTP 503)");
+});
+
+test("every endpoint unreachable says the device could not connect, and names the usual causes", async () => {
+  const rpc = createFetchRpc(TWO, {
+    fetch: (async () => Promise.reject<Response>(new TypeError("Failed to fetch"))) as typeof fetch,
+  });
+
+  const message = await messageOf(rpc.call("1", ADDRESS, CALLDATA));
+
+  assert.equal(
+    message,
+    "no RPC endpoint for chain 1 answered: one.invalid (unreachable), two.invalid (unreachable); " +
+      "this device could not connect to any of them, and a VPN, DNS filter or ad blocker is the common cause",
+  );
+});
+
+test("a request the timeout aborted is named timed out, before or after the headers", async () => {
+  const stallHeaders = createFetchRpc(ONE, {
+    timeoutMs: 30,
+    fetch: ((_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      })) as typeof fetch,
+  });
+  const stallBody = createFetchRpc(ONE, {
+    timeoutMs: 30,
+    fetch: (async (_input, init) =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            init?.signal?.addEventListener("abort", () => controller.error(new Error("aborted")));
+          },
+        }),
+        { status: 200 },
+      )) as typeof fetch,
+  });
+
+  assert.match(await messageOf(stallHeaders.call("1", ADDRESS, CALLDATA)), /one\.invalid \(timed out\)$/);
+  assert.match(await messageOf(stallBody.call("1", ADDRESS, CALLDATA)), /one\.invalid \(timed out\)$/);
+});
+
+test("a body over the cap is named too large", async () => {
+  const rpc = createFetchRpc(ONE, {
+    maxBytes: 4,
+    fetch: (async () => reply({ jsonrpc: "2.0", id: 1, result: "0x1234" })) as typeof fetch,
+  });
+
+  assert.match(await messageOf(rpc.call("1", ADDRESS, CALLDATA)), /one\.invalid \(too large\)$/);
+});
+
+/* #97: an engine without AbortSignal.timeout still sends the request and still times it out, where
+   before every endpoint "failed" before any request and the error blamed them. */
+test("without AbortSignal.timeout the request is still sent and still bounded", async () => {
+  const original = AbortSignal.timeout;
+  // @ts-expect-error -- removed to stand for an engine that lacks it
+  delete AbortSignal.timeout;
+  try {
+    const answers = createFetchRpc(ONE, { fetch: (async () => reply({ jsonrpc: "2.0", id: 1, result: "0x12" })) as typeof fetch });
+    assert.deepEqual(await answers.call("1", ADDRESS, CALLDATA), new Uint8Array([0x12]));
+
+    const stalls = createFetchRpc(ONE, {
+      timeoutMs: 30,
+      fetch: ((_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        })) as typeof fetch,
+    });
+    assert.match(await messageOf(stalls.call("1", ADDRESS, CALLDATA)), /one\.invalid \(timed out\)$/);
+  } finally {
+    AbortSignal.timeout = original;
+  }
+});

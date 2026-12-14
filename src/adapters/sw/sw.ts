@@ -35,6 +35,8 @@ async function handle(url: URL): Promise<Response> {
   if (result.kind === "unnamed") return fetch(url);
   try {
     if (result.kind === "redirect") return Response.redirect(new URL(result.location, url), result.status);
+    // In the console as well as on the page, so a report from a visitor carries the endpoints' reasons (#124).
+    if (result.response.status === 502) console.warn(new TextDecoder().decode(result.response.body).trim());
     return toResponse(result.response);
   } catch (error) {
     return toResponse(errorResponse(error));

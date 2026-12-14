@@ -193,9 +193,10 @@ test("the real fetch adapter behind resolve(): a failing endpoint is 502 text, w
 
   assert.equal(res.status, 502);
   assert.equal(header(res.headers, "content-type"), "text/plain; charset=utf-8");
-  assert.equal(body, "gw44: no RPC endpoint for chain 1 answered\n");
+  // The host and the status are the build's and the protocol's, and they travel (#124).
+  assert.equal(body, "gw44: no RPC endpoint for chain 1 answered: endpoint.invalid (HTTP 429)\n");
   // The endpoint's body is the part that must not travel: it can name a project, a key or a host.
-  for (const leak of ["rate limited", "0bad51de", "support@example.invalid", "429"]) {
+  for (const leak of ["rate limited", "0bad51de", "support@example.invalid"]) {
     assert.doesNotMatch(body, new RegExp(leak), `the endpoint's body reached the client: ${leak}`);
   }
 });

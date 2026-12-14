@@ -115,7 +115,7 @@ for chain in $VERIFY_CHAINS; do
       served_bytes=$(wc -c <"$work/served")
       served_hash=$(sha256sum <"$work/served" | cut -d' ' -f1)
     else
-      note "$chain $resource: tools/get.ts failed — MISMATCH ($(tail -1 "$work/get.err"))"
+      note "$chain $resource: tools/get.ts failed — MISMATCH ($(head -1 "$work/get.err"))"
       fail=1
       continue
     fi
@@ -151,7 +151,7 @@ for chain in $VERIFY_CHAINS; do
       served_bytes=$(wc -c <"$work/served")
       served_hash=$(sha256sum <"$work/served" | cut -d' ' -f1)
     else
-      note "$chain pinned $resource: tools/get.ts failed — MISMATCH ($(tail -1 "$work/get.err"))"
+      note "$chain pinned $resource: tools/get.ts failed — MISMATCH ($(head -1 "$work/get.err"))"
       fail=1
       continue
     fi
@@ -204,7 +204,9 @@ fi
 
 # --- the configured build resolves the same bytes under each chain's prefix ---
 # One project on both testnets, the first chain the default. The prefix is the whole difference from
-# the pinned pass: the same contract, reached at `/<chain>/` rather than at `/`.
+# the pinned pass: the same contract, reached at `/<chain>/` rather than at `/`. A configuration of
+# one chain is a one-contract build, where the whole path is the resource, so there it is `/` and no
+# prefix, as `tools/embeds.sh` decides it (#110).
 config=$work/gw44.json
 {
   printf '{ "default": "%s", "contracts": {' "${VERIFY_CHAINS%% *}"
@@ -225,14 +227,16 @@ for chain in $VERIFY_CHAINS; do
       fail=1
       continue
     fi
-    [ "$resource" = root ] && path="/$chain/" || path="/$chain/widget.js"
+    prefix=/$chain
+    [ "$(wc -w <<<"$VERIFY_CHAINS")" -eq 1 ] && prefix=""
+    [ "$resource" = root ] && path="$prefix/" || path="$prefix/widget.js"
 
     if GW44_CONFIG="$config" node tools/get.ts "https://pinned.invalid$path" \
       >"$work/served" 2>"$work/get.err"; then
       served_bytes=$(wc -c <"$work/served")
       served_hash=$(sha256sum <"$work/served" | cut -d' ' -f1)
     else
-      note "$chain config $resource: tools/get.ts failed — MISMATCH ($(tail -1 "$work/get.err"))"
+      note "$chain config $resource: tools/get.ts failed — MISMATCH ($(head -1 "$work/get.err"))"
       fail=1
       continue
     fi
@@ -245,6 +249,11 @@ for chain in $VERIFY_CHAINS; do
     fi
   done
 done
+
+# The config pass's own result, kept apart so the summary names the stage that failed (#110); the
+# browser stage still runs, since its lines are worth having either way.
+config_fail=$fail
+fail=0
 
 # --- criterion 3: a browser renders it, not just a decoder ---
 # The static host is `tools/serve.ts` on a free port; the page is the fixture's root per chain. A
@@ -323,5 +332,7 @@ else
   fail=1
 fi
 
-[ "$fail" -eq 0 ] || { echo "verify: the browser stage failed" >&2; exit 1; }
+[ "$config_fail" -eq 0 ] || echo "verify: the configured build's comparison failed" >&2
+[ "$fail" -eq 0 ] || echo "verify: the browser stage failed" >&2
+[ "$config_fail" -eq 0 ] && [ "$fail" -eq 0 ] || exit 1
 echo "verify: every comparison and every browser load passed"

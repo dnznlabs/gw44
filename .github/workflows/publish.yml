@@ -1,6 +1,6 @@
 # Publishes @dnzn/gw44 from a version tag, with no stored token (M09, roadmap decision 16).
 #
-#   git tag v0.3.0 <merged commit on main> && git push origin v0.3.0
+#   git tag v0.4.0 <merged commit on main> && git push origin v0.4.0
 #
 # Two jobs, so that nothing but npm runs while a publish credential can exist. `check` installs the
 # toolchain, runs the tests, packs the package and checks that tarball's `gw44 build` against

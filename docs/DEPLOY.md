@@ -95,7 +95,7 @@ Two things the validator cannot decide for you: an endpoint with an API key in i
 The build is a command, so run it on your own machine first, from your repository, with the version you will deploy (0.3.0 or later; Node 22 or later):
 
 ```bash
-npx @dnzn/gw44@0.3.0 build --config gw44.json --chains chains.json --out /tmp/site
+npx @dnzn/gw44@0.4.0 build --config gw44.json --chains chains.json --out /tmp/site
 ```
 
 Without `--chains` it uses the package's built-in endpoints, which are this project's and not yours, so pass your file. The same build from a **checkout of `dnznlabs/gw44`**, which is what a deploy on `gw44-ref` runs, writes the same bytes at the commit the version was published from:
@@ -184,7 +184,7 @@ jobs:
   deploy:
     uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@<40-hex commit>
     with:
-      gw44-version: 0.3.0
+      gw44-version: 0.4.0
       config: gw44.json
       chains: chains.json
       embeds: widget.js
@@ -194,7 +194,7 @@ This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/
 
 | Input | Meaning |
 |:--|:--|
-| `gw44-version` | The `@dnzn/gw44` version to build with, **exact** (`0.3.0`; a range is refused). The run fetches that package and builds with its `gw44 build`, with no checkout of this repository and no devbox; Node and Foundry are installed at pinned versions. From 0.3.0. |
+| `gw44-version` | The `@dnzn/gw44` version to build with, **exact** (`0.4.0`; a range is refused). The run fetches that package and builds with its `gw44 build`, with no checkout of this repository and no devbox; Node and Foundry are installed at pinned versions. From 0.3.0. |
 | `gw44-ref` | Instead of `gw44-version`: the gw44 commit to check out and build under devbox, as a **full 40-character SHA**. A branch or a tag is refused, because a project that deploys from a moving branch has no way to say what it shipped. Kept until no caller uses it. |
 | `config` | Path **in your repository** to your `gw44.json`. |
 | `chains` | Path in your repository to your chains file. |
@@ -372,7 +372,7 @@ Failures this project has actually met, with the message each one gives.
 |:--|:--|
 | `git@github.com: Permission denied (publickey)`, then `fatal: Could not read from remote repository` | a deploy key the caller passes that is not on `dnznlabs/gw44`, or not the same pair ([#92](https://github.com/dnznlabs/gw44/issues/92)). The key is optional: remove `gw44-read-key` from the caller, or prove the pair with the `ssh -T` line in § 5. |
 | `gw44-ref must be a full 40-character commit SHA; got 'main'` | `gw44-ref` is a branch or a tag. Pin the commit. |
-| `gw44-version must be an exact version such as 0.3.0; got '…'` | `gw44-version` is a range or a tag such as `latest`. Name the version. |
+| `gw44-version must be an exact version such as 0.4.0; got '…'` | `gw44-version` is a range or a tag such as `latest`. Name the version. |
 | `neither gw44-version nor gw44-ref given`, or `… both given` | give one of the two. |
 | `<name> is empty; both config and chains are required`, or `<name> names no file in this repository: …` | a path input is empty or points at nothing. Both are checked before the build. |
 | `the build is not pinned; refusing to deploy an unpinned gateway` | neither `config` nor a pin reached the build, so it would have served every chain in the chains file at every URL. |

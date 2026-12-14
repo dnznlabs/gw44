@@ -50,6 +50,6 @@ test("the workflows that pin devbox are the ones expected, so a new one is notic
   // workflow added without a devbox pin is a workflow whose toolchain nobody checked.
   assert.deepEqual(
     workflowVersions().map(([file]) => file),
-    [".github/workflows/ci.yml", ".github/workflows/deploy-pages.yml"],
+    [".github/workflows/ci.yml", ".github/workflows/deploy-pages.yml", ".github/workflows/publish.yml"],
   );
 });

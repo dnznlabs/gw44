@@ -94,16 +94,10 @@ pack: node_modules ## Build the npm package (the gw44 command and library) into 
 check-pack: node_modules ## The packed gw44 build writes what make build writes, byte for byte
 	bash tools/check-pack.sh
 
-# The package is npm/, named outright: `npm publish` with no directory would mean the repository root.
-# Refused off main or with uncommitted changes, so what is published is a commit a reader can find;
-# DRY=1 skips both checks and uploads nothing. npm asks for the one-time password itself.
-publish: node_modules ## Publish the npm package from main (needs `npm login`); DRY=1 uploads nothing
-	@test -n "$(DRY)" || test "$$(git rev-parse --abbrev-ref HEAD)" = main \
-		|| { echo 'make publish runs on main; DRY=1 for a dry run'; exit 2; }
-	@test -n "$(DRY)" || test -z "$$(git status --porcelain)" \
-		|| { echo 'make publish needs a clean working tree'; exit 2; }
-	$(MAKE) test
-	npm publish ./npm $(if $(DRY),--dry-run)
+# A release is a tag, published from CI by .github/workflows/publish.yml (M09); this only shows what
+# would be packed. The package is npm/, named outright: with no directory npm means the repository root.
+publish: node_modules ## Show what the npm package would hold; a release is a v* tag, published from CI
+	npm publish ./npm --dry-run
 
 clean: ## Remove build output
 	rm -rf dist npm/lib npm/LICENSE

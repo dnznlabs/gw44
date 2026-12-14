@@ -36,8 +36,8 @@ Today a project's workflow calls `deploy-pages.yml` and passes it a commit (`gw4
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m09-t01 | `gw44 build` in the package: compiled templates, substitution, the shared validators and gates; the byte-for-byte check in CI (criteria 1 to 3) | in review: [#135](https://github.com/dnznlabs/gw44/pull/135) |
-| m09-t02 | Provenance and the CI publish; `deploy-pages.yml` on `gw44-version`; the test site deployed through it; the review run (criteria 4 to 6) | not started |
+| m09-t01 | `gw44 build` in the package: compiled templates, substitution, the shared validators and gates; the byte-for-byte check in CI (criteria 1 to 3) | done: [#135](https://github.com/dnznlabs/gw44/pull/135) |
+| m09-t02 | Provenance and the CI publish; `deploy-pages.yml` on `gw44-version`; the test site deployed through it; the review run (criteria 4 to 6) | in review |
 
 ## One-way doors
 

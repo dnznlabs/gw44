@@ -26,7 +26,9 @@ src/adapters/build/templates.ts
 src/adapters/cli/cli.ts
 src/adapters/cli/node.ts
 tools/build.ts
+tools/build-npm.ts
 tools/templates.ts
+src/adapters/cli/bin.ts
 
 # ---- excluded, each with its reason -------------------------------------------------------------
 #
@@ -52,7 +54,10 @@ tools/templates.ts
 #     The toolchain and the gate, not the deployable. The build is in scope because it composes what
 #     ships, including the values it substitutes: `tools/templates.ts` compiles the templates,
 #     `src/adapters/build/` fills them in and writes the three files, and `cli.ts` and `node.ts` are
-#     the `gw44 build` that `tools/build.ts` and the published package both run. The build's own
+#     the `gw44 build` that `tools/build.ts` and the published package both run. `tools/build-npm.ts`
+#     and `bin.ts` put the templates into the package; `make check-pack` holds its output to
+#     `make build`'s on every push, and they are read anyway because a defect there is a defect in
+#     every site built from that version. The build's own
 #     dependencies are outside the review and README.md § What the review did not cover says so.
 #
 # ---- one file in scope that does not ship -------------------------------------------------------

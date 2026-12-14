@@ -1,0 +1,104 @@
+# Publishes @dnzn/gw44 from a version tag, with no stored token (M09, roadmap decision 16).
+#
+#   git tag v0.3.0 <merged commit on main> && git push origin v0.3.0
+#
+# Two jobs, so that nothing but npm runs while a publish credential can exist. `check` installs the
+# toolchain, runs the tests, packs the package and checks that tarball's `gw44 build` against
+# `make build`, with a read-only token and no OIDC. `publish` holds `id-token: write`, waits for the
+# Product Owner's approval in the `npm` environment (which admits only `v*` tags), and stages the
+# tarball `check` checked: no checkout, no install, no build, so the bytes on npm are the bytes
+# checked. npm trusts that job by workflow name and environment, and the version carries provenance
+# naming the commit. The trusted publisher may only stage, so the version is released by
+# `npm stage approve <id>` or on npmjs.com, with 2FA: two approvals and no secret.
+#
+# The version bump is a reviewed PR before the tag; `check` refuses a tag that does not name
+# `npm/package.json`'s version, or one on a commit that is not on `main`.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tag names the package's version, on a commit on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./npm/package.json").version')
+          if [ "$TAG" != "v$version" ]; then
+            echo "tag $TAG does not name npm/package.json's version $version" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "tag $TAG is on a commit that is not on main" >&2
+            exit 1
+          fi
+          echo "packing @dnzn/gw44@$version from $(git rev-parse HEAD)"
+
+      # Pinned as the other workflows pin it: the committed devbox.lock was written by 0.22.0.
+      - uses: jetify-com/devbox-install-action@v0.15.0
+        with:
+          devbox-version: 0.22.0
+          enable-cache: true
+
+      - run: devbox run -- npm ci
+      # What a PR must pass short of the browsers, which CI ran on this commit.
+      - run: devbox run -- make test
+
+      - name: Pack, and check the tarball builds what make build builds
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pkg"
+          devbox run -- npm pack ./npm --pack-destination "$RUNNER_TEMP/pkg"
+          devbox run -- bash tools/check-pack.sh "$RUNNER_TEMP"/pkg/*.tgz
+          sha256sum "$RUNNER_TEMP"/pkg/*.tgz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      # The OIDC token npm exchanges for a one-time publish credential, and the provenance signature.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: ${{ runner.temp }}/pkg
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Trusted publishing needs npm 11.5.1 or later, and `npm stage` later still; refused rather
+      # than upgraded, so nothing is installed in this job.
+      - name: Stage the checked tarball on npm
+        run: |
+          set -euo pipefail
+          npm stage --help >/dev/null 2>&1 || { echo "npm $(npm --version) has no 'npm stage'" >&2; exit 1; }
+          tgz=$(ls "$RUNNER_TEMP"/pkg/*.tgz)
+          sha256sum "$tgz"
+          npm stage publish "$tgz"

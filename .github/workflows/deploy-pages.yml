@@ -4,15 +4,20 @@
 #     deploy:
 #       uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@<40-hex commit>
 #       with:
-#         gw44-ref: <the same 40-hex commit>
+#         gw44-version: 0.3.0
 #         config: gw44.json
 #         chains: chains.json
 #         embeds: widget.js
 #
-# A caller pins this repository by commit, twice: once in `uses:` so the workflow itself is pinned,
-# and once in `gw44-ref` so the checked-out source is. They should be the same commit, and nothing
-# here can check that — `uses:` is resolved by GitHub before the job starts and is not readable from
-# inside it.
+# `uses:` pins this workflow by commit. What it builds from is one of two things:
+#
+# - `gw44-version`, an exact version of `@dnzn/gw44`. The package's `gw44 build` writes the site
+#   and its `lib/embeds.sh` checks the embeds, with no checkout of this repository and no devbox;
+#   Node and Foundry are installed at pinned versions. The version is published from a commit with
+#   npm provenance naming it (M09).
+# - `gw44-ref`, a 40-hex commit of this repository, checked out and built under devbox: the path
+#   before M09, kept until no caller uses it. It should be the commit `uses:` names, and nothing here
+#   can check that — `uses:` is resolved by GitHub before the job starts and is not readable inside it.
 #
 # Every value that comes from an input or from the event reaches a shell through `env:`, never by
 # `${{ }}` inside a `run:` line (#83): an expression is substituted into the shell source before bash
@@ -22,10 +27,16 @@ name: deploy-pages
 on:
   workflow_call:
     inputs:
+      gw44-version:
+        description: The @dnzn/gw44 version to build with, exact (0.3.0). Give this or gw44-ref, not both.
+        required: false
+        type: string
+        default: ""
       gw44-ref:
         description: The gw44 commit to build from, as a full 40-character SHA. A branch or tag is refused.
-        required: true
+        required: false
         type: string
+        default: ""
       config:
         description: Path in the calling repository to its gw44.json.
         required: true
@@ -73,15 +84,31 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
-      # First, before a checkout: a ref that is not a commit cannot be pinned, and a project that
-      # deploys from a moving branch has no way to say what it shipped.
-      - name: The gw44 ref must be a full commit SHA
+      # First, before a checkout: a ref that is not a commit, or a version that is a range, cannot be
+      # pinned, and a project that deploys from something that moves has no way to say what it shipped.
+      - name: Exactly one of gw44-version and gw44-ref, and either one exact
         env:
           GW44_REF: ${{ inputs.gw44-ref }}
+          GW44_VERSION: ${{ inputs.gw44-version }}
         run: |
           set -euo pipefail
+          if [ -n "$GW44_VERSION" ] && [ -n "$GW44_REF" ]; then
+            echo "gw44-version and gw44-ref both given; build from one" >&2
+            exit 1
+          fi
+          if [ -n "$GW44_VERSION" ]; then
+            if ! printf '%s' "$GW44_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "gw44-version must be an exact version such as 0.3.0; got '$GW44_VERSION'" >&2
+              exit 1
+            fi
+            exit 0
+          fi
           case "$GW44_REF" in
             [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
+            "")
+              echo "neither gw44-version nor gw44-ref given; name the gw44 to build with" >&2
+              exit 1
+              ;;
             *)
               echo "gw44-ref must be a full 40-character commit SHA; got '$GW44_REF'" >&2
               exit 1
@@ -99,6 +126,7 @@ jobs:
       # `ssh-key` with an empty value is the same as not passing it, so a caller without a key checks out
       # over the job's token, which reads this public repository from anywhere.
       - name: Check out gw44 at the pinned commit
+        if: inputs.gw44-ref != ''
         uses: actions/checkout@v7
         with:
           repository: dnznlabs/gw44
@@ -126,18 +154,56 @@ jobs:
           done
 
       # Pinned as the other workflows pin it: the committed devbox.lock was written by 0.22.0.
-      - uses: jetify-com/devbox-install-action@v0.15.0
+      - if: inputs.gw44-ref != ''
+        uses: jetify-com/devbox-install-action@v0.15.0
         with:
           devbox-version: 0.22.0
           enable-cache: true
           project-path: gw44
 
       - name: Install dependencies
+        if: inputs.gw44-ref != ''
         working-directory: gw44
         run: devbox run -- npm ci
 
+      # The version path's toolchain, at the versions devbox pins for the commit path: Node for the
+      # package, and Foundry for `cast`, the embed check's independent read.
+      - if: inputs.gw44-version != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: inputs.gw44-version != '' && inputs.embeds != ''
+        # A third-party action in a job holding `pages: write` and `id-token: write`: pinned by commit.
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      # Fetched once and unpacked, so the build and the embed check are the same tarball, whose
+      # integrity npm checks against the registry. `--ignore-scripts`: nothing in it runs on install.
+      - name: Fetch @dnzn/gw44 at the pinned version
+        if: inputs.gw44-version != ''
+        env:
+          GW44_VERSION: ${{ inputs.gw44-version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gw44-pkg"
+          npm pack "@dnzn/gw44@$GW44_VERSION" --ignore-scripts --pack-destination "$RUNNER_TEMP" >/dev/null
+          tar -xzf "$RUNNER_TEMP"/dnzn-gw44-"$GW44_VERSION".tgz -C "$RUNNER_TEMP/gw44-pkg" --strip-components=1
+          node "$RUNNER_TEMP/gw44-pkg/lib/cli.js" --help >/dev/null
+
+      - name: Build the gateway from the package
+        if: inputs.gw44-version != ''
+        env:
+          CONFIG: ${{ inputs.config }}
+          CHAINS: ${{ inputs.chains }}
+        run: |
+          set -euo pipefail
+          node "$RUNNER_TEMP/gw44-pkg/lib/cli.js" build \
+            --config "$CONFIG" --chains "$CHAINS" --out "$RUNNER_TEMP/site" | tee "$RUNNER_TEMP/build.log"
+
       # The caller's files are read from the caller's checkout, which is the parent directory here.
       - name: Build the gateway
+        if: inputs.gw44-ref != ''
         working-directory: gw44
         env:
           CONFIG: ${{ inputs.config }}
@@ -190,8 +256,17 @@ jobs:
         uses: actions/configure-pages@v6
 
       # After the build has written and checked its own three files, so its gate is untouched.
+      - name: Publish the embed copies, from the package
+        if: inputs.embeds != '' && inputs.gw44-version != ''
+        env:
+          GW44_CONFIG: ${{ inputs.config }}
+          GW44_CHAINS: ${{ inputs.chains }}
+          GW44_EMBEDS: ${{ inputs.embeds }}
+          GW44_SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: bash "$RUNNER_TEMP/gw44-pkg/lib/embeds.sh" "$RUNNER_TEMP/site"
+
       - name: Publish the embed copies
-        if: inputs.embeds != ''
+        if: inputs.embeds != '' && inputs.gw44-ref != ''
         working-directory: gw44
         env:
           CONFIG: ${{ inputs.config }}

@@ -20,6 +20,10 @@ on:
         options:
           - test/fixtures/gw44.two-chains.json
           - test/fixtures/gw44.84532-default.json
+      gw44-version:
+        description: A published @dnzn/gw44 version to build with, as a project on gw44-version does. Empty builds from this commit.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -32,10 +36,12 @@ jobs:
   deploy:
     # A local path, so the workflow and the source are the same commit by construction. A caller in
     # another repository writes `dnznlabs/gw44/.github/workflows/deploy-pages.yml@<sha>` instead and
-    # repeats that sha in `gw44-ref`.
+    # gives `gw44-version`.
     uses: ./.github/workflows/deploy-pages.yml
     with:
-      gw44-ref: ${{ github.sha }}
+      # One or the other: the published package, or the source at this commit.
+      gw44-version: ${{ inputs.gw44-version }}
+      gw44-ref: ${{ inputs.gw44-version == '' && github.sha || '' }}
       # A choice of two committed fixtures rather than free text: what a deploy serves is a decision,
       # and a path typed into a dispatch box is one nobody reviewed.
       config: ${{ inputs.config }}

@@ -97,7 +97,7 @@ npx @dnzn/gw44 get https://your-domain.example/<chain>/ --config gw44.json
 npx @dnzn/gw44 get <url> --rpc <chain>=https://your-node.example  # your own endpoint, in place of the built-in list
 ```
 
-`make get URL=<url>` runs the same command from source.
+`make get URL=<url>` runs the same command from source. From 0.3.0 the package also builds a gateway, with no checkout: `npx @dnzn/gw44 build --config gw44.json --out site` writes what `make build CONFIG=gw44.json` writes at the commit that version was published from.
 
 A URL on a project's own domain does not name its contract, but the site's shell does: a pinned or configured build writes its configuration into the page as a `gw44-config` JSON element, beside lines of text with the `cast` calls that read the same bytes, so `curl` shows a person how and the command reads it without being told. The command takes only the contracts from it and keeps its own endpoints; `--pin` and `--config` still override it. It exits 0 for a status below 400, 1 for an error response and 2 for a mistake in the arguments, and it reports a redirect instead of following it.
 

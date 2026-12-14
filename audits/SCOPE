@@ -19,8 +19,14 @@ src/adapters/sw/config.ts
 src/adapters/sw/fallback.ts
 src/adapters/sw/shell.html
 src/adapters/sw/sw.ts
+src/adapters/build/assemble.ts
+src/adapters/build/inline.ts
+src/adapters/build/output.ts
+src/adapters/build/templates.ts
+src/adapters/cli/cli.ts
+src/adapters/cli/node.ts
 tools/build.ts
-tools/inline.ts
+tools/templates.ts
 
 # ---- excluded, each with its reason -------------------------------------------------------------
 #
@@ -30,8 +36,8 @@ tools/inline.ts
 #     finding against the code it guards.
 #
 # tools/get.ts, tools/serve.ts, tools/verify.sh, tools/verify-browser.ts
-#     (`tools/inline.ts` is in scope, not here: it decides what the shipped page's script element
-#     contains, which is the build's one injection site.)
+#     (`src/adapters/build/inline.ts` is in scope, not here: it decides what the shipped page's
+#     script element contains, which is the build's one injection site.)
 #     Never reach a visitor. `get.ts` and `verify.sh` are the gateway's own instruments, `serve.ts`
 #     is the local static host, and none of the four is in the deployable: the build writes three
 #     files and `tools/build.ts` fails on a fourth. A bug in them costs a wrong measurement, which
@@ -43,8 +49,10 @@ tools/inline.ts
 #     is decided.
 #
 # devbox.json, devbox.lock, package.json, package-lock.json, mk/, .github/
-#     The toolchain and the gate, not the deployable. `tools/build.ts` is in scope because it is the
-#     program that composes what ships, including the values it substitutes; the build's own
+#     The toolchain and the gate, not the deployable. The build is in scope because it composes what
+#     ships, including the values it substitutes: `tools/templates.ts` compiles the templates,
+#     `src/adapters/build/` fills them in and writes the three files, and `cli.ts` and `node.ts` are
+#     the `gw44 build` that `tools/build.ts` and the published package both run. The build's own
 #     dependencies are outside the review and README.md § What the review did not cover says so.
 #
 # ---- one file in scope that does not ship -------------------------------------------------------

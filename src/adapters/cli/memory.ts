@@ -9,7 +9,7 @@ export interface MemoryHost extends CliHost {
 
 export interface MemoryHostOptions {
   env?: Record<string, string>;
-  /** Path to contents. A path not listed cannot be read. */
+  /** Path to contents. A path not listed cannot be read; a path written is added. */
   files?: Record<string, string>;
   calls?: MemoryCalls;
   /** URL to the page a host serves there. A URL not listed cannot be fetched. */
@@ -25,14 +25,28 @@ export function createMemoryHost(options: MemoryHostOptions = {}): MemoryHost {
   const stdout: Uint8Array[] = [];
   const stderr: string[] = [];
   let clock = 0;
+  async function readText(path: string): Promise<string> {
+    const text = Object.hasOwn(files, path) ? files[path] : undefined;
+    if (text === undefined) throw new Error(`no such file: ${path}`);
+    return text;
+  }
   return {
     env,
     stdout,
     stderr,
-    async readText(path) {
-      const text = Object.hasOwn(files, path) ? files[path] : undefined;
-      if (text === undefined) throw new Error(`no such file: ${path}`);
-      return text;
+    readText,
+    async ensureDir(dir) {
+      // A directory is every path under it, so one with nothing written holds nothing.
+      const prefix = `${dir}/`;
+      return Object.keys(files)
+        .filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
+        .map((p) => p.slice(prefix.length));
+    },
+    async writeText(path, text) {
+      files[path] = text;
+    },
+    async readBytes(path) {
+      return new TextEncoder().encode(await readText(path));
     },
     async out(bytes) {
       stdout.push(bytes);

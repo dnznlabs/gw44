@@ -1,11 +1,12 @@
 // Builds what the npm package carries, into npm/lib/: the `gw44` command, the library entry and its types.
-// Separate from tools/build.ts on purpose: that one composes what a visitor's browser runs and
-// gates it at three files; nothing here reaches a browser.
+// Separate from tools/build.ts: that one writes a site, and this one the package, whose `gw44 build`
+// carries the same compiled templates and writes the same site.
 //   node tools/build-npm.ts
 // The package is npm/: its own package.json and README, so the repository's README never ships.
 import { execFileSync } from "node:child_process";
 import { chmod, copyFile, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { type BuildOptions, build } from "esbuild";
+import { compileTemplates } from "./templates.ts";
 
 // `npm publish` runs this from npm/ through `prepack`; every path below is from the repository root.
 process.chdir(`${import.meta.dirname}/..`);
@@ -24,12 +25,15 @@ const shared: BuildOptions = {
 };
 
 await rm(out, { recursive: true, force: true });
+// The same templates `make build` compiles, so `gw44 build` at this version writes what it writes.
+const templates = await compileTemplates();
 await Promise.all([
   build({
     ...shared,
     entryPoints: ["src/adapters/cli/bin.ts"],
     outfile: `${out}/cli.js`,
     banner: { js: "#!/usr/bin/env node" },
+    define: { __GW44_TEMPLATES__: JSON.stringify(templates) },
   }),
   build({ ...shared, entryPoints: ["src/index.ts"], outfile: `${out}/index.js` }),
 ]);

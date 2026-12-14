@@ -1,9 +1,6 @@
 /**
  * Puts the boot bundle inside the shell's `<script>` element.
  *
- * Its own module so it can be unit-tested: `tools/build.ts` reads files and writes a deployable at
- * module load, so a test cannot import it without running a build.
- *
  * Two sequences end a script element, and the escape used to handle one of them case-sensitively
  * (#58, and the 2026-11-21 review's F6):
  *

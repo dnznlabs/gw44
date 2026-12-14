@@ -20,6 +20,15 @@ A gateway on a project's own domain does not name its contract in the URL, so th
 
 Public endpoints for a few chains are built in. `--rpc` replaces one chain's and `--chains <file>` replaces the list; an endpoint is `https`, or `http` on loopback. One endpoint's answer is taken as the chain's: there is no quorum and no proof, so use an endpoint you trust.
 
+## Building a gateway
+
+```bash
+npx @dnzn/gw44@<version> build --config gw44.json --chains chains.json --out site
+npx @dnzn/gw44@<version> build --pin <chain>:<address>
+```
+
+Writes a gateway's whole deployable into `--out` (default `dist`), which holds nothing else: `index.html`, `404.html` and `gw44-sw.js`, with the endpoints and the contracts compiled in. It prints each file's SHA-256 and size. Upload the three to any static host. With neither `--pin` nor `--config` it is the ordinary gateway, which serves any contract its hostname names. No bundler runs: a version writes the same bytes on every machine, and the same bytes as `make build` at the commit it was published from.
+
 ## Library
 
 ```ts

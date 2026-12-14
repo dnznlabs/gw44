@@ -1,11 +1,12 @@
 import type { Rpc } from "../../core/ports.ts";
+import type { SiteFs } from "../build/output.ts";
 import type { Chains } from "../rpc/fetch.ts";
 
 /**
  * Everything the command line needs from the machine it runs on. The port lives beside its one
  * consumer rather than in the core, because the core has no I/O and no use for any of it.
  */
-export interface CliHost {
+export interface CliHost extends SiteFs {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Rejects when the path cannot be read. */
   readText(path: string): Promise<string>;

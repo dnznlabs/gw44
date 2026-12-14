@@ -99,8 +99,9 @@ jobs:
           fi
 
       # The package is a second build with its own tool; a break in it is otherwise found at publish.
-      - name: The npm package builds
-        run: devbox run -- make pack
+      # Its `gw44 build` must then write what `make build` writes, from the tarball npm would publish.
+      - name: The npm package builds, and builds the same sites
+        run: devbox run -- make check-pack
 
       - name: Browser tests, three engines
         run: devbox run -- make e2e ENGINES="chromium firefox webkit"

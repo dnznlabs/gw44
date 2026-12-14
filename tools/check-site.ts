@@ -16,7 +16,8 @@
 //
 // The chains and the default come from the configuration the site was built from, passed in rather
 // than written here — a check that hard-codes what it is checking proves only that two copies of a
-// constant agree.
+// constant agree. A configuration of one chain is a one-contract build, where every path is the
+// contract's resource and no prefix exists, so the cases about prefixes are skipped by name (#122).
 //
 // Typechecked by tsconfig.e2e.json, so `page.evaluate` and the DOM library are available here and
 // tsconfig.json excludes this file.
@@ -31,19 +32,19 @@ type EngineName = keyof typeof ENGINE_TYPES;
 
 const [baseRaw, configPath, embedRaw] = process.argv.slice(2);
 if (baseRaw === undefined || configPath === undefined) {
-  console.error("usage: node tools/check-site.ts <base URL> <chains config> [<chain>/<file>=sha384-…]");
+  console.error("usage: node tools/check-site.ts <base URL> <chains config> [[<chain>/]<file>=sha384-…]");
   process.exit(2);
 }
 const base = baseRaw.replace(/\/$/, "");
 
-/** `<chain>/<file>=sha384-…`, as `tools/embeds.sh` prints the pair. */
+/** `<chain>/<file>=sha384-…`, as `tools/embeds.sh` prints the pair; `<file>=…` for one chain. */
 let embed: { path: string; integrity: string } | undefined;
 if (embedRaw !== undefined) {
   const at = embedRaw.indexOf("=");
   const path = at === -1 ? "" : embedRaw.slice(0, at);
   const integrity = at === -1 ? "" : embedRaw.slice(at + 1);
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(path) || !integrity.startsWith("sha384-")) {
-    console.error(`the embed argument must be <chain>/<file>=sha384-…; got ${JSON.stringify(embedRaw)}`);
+  if (!/^([A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/.test(path) || !integrity.startsWith("sha384-")) {
+    console.error(`the embed argument must be [<chain>/]<file>=sha384-…; got ${JSON.stringify(embedRaw)}`);
     process.exit(2);
   }
   embed = { path, integrity };
@@ -59,10 +60,8 @@ const engine = ENGINE_TYPES[engineName as EngineName];
 const pins = parsePins(JSON.parse(await readFile(configPath, "utf8")) as unknown);
 const chains = Object.keys(pins.contracts);
 const other = chains.find((c) => c !== pins.default);
-if (other === undefined) {
-  console.error(`${configPath} names one chain; this check needs at least two`);
-  process.exit(2);
-}
+/** Where the root ends: the default chain's prefix, or `/` itself in a one-contract build. */
+const home = other === undefined ? "/" : `/${pins.default}/`;
 
 let failed = 0;
 const SHELL = "gw44";
@@ -71,6 +70,12 @@ function report(name: string, ok: boolean, saw: string): void {
   if (!ok) failed++;
   console.log(`  ${engineName} ${name}: ${saw} ${ok ? "ok" : "FAIL"}`);
 }
+
+function skip(name: string, why: string): void {
+  console.log(`  ${engineName} ${name}: skipped, ${why}`);
+}
+
+const ONE_CHAIN = "one chain is a one-contract build, with no chain prefix";
 
 let browser: Browser | undefined;
 
@@ -143,7 +148,7 @@ async function main(): Promise<void> {
     const path = new URL(page.url()).pathname;
     report(
       "root ends on the default chain and shows the application",
-      shown.ok && path === `/${pins.default}/`,
+      shown.ok && path === home,
       `path ${path}, title ${JSON.stringify(shown.title)}`,
     );
     await context.close();
@@ -153,7 +158,9 @@ async function main(): Promise<void> {
      has no file for, so it answers its own 404 page; that page is our shell, which then recovers.
      The status is printed rather than asserted beyond 404, because what Pages does here is the
      measurement the handoff wants. */
-  {
+  if (other === undefined) {
+    skip("a cold deep link recovers from the host's own 404 page", ONE_CHAIN);
+  } else {
     const context = await fresh();
     const page = await context.newPage();
     const response = await page.goto(`${base}/${other}/`);
@@ -168,7 +175,9 @@ async function main(): Promise<void> {
   }
 
   // 3 — the prefix without its slash.
-  {
+  if (other === undefined) {
+    skip("a chain without its trailing slash ends on the prefix", ONE_CHAIN);
+  } else {
     const context = await fresh();
     const page = await context.newPage();
     await page.goto(`${base}/${other}`);
@@ -179,7 +188,9 @@ async function main(): Promise<void> {
   }
 
   // 4 — an unconfigured first segment is the gateway's own 404, not the application.
-  {
+  if (other === undefined) {
+    skip("an unconfigured path is the gateway's 404 and not the application", ONE_CHAIN);
+  } else {
     const context = await fresh();
     const page = await context.newPage();
     await page.goto(`${base}/nope`);
@@ -204,7 +215,7 @@ async function main(): Promise<void> {
     const url = new URL(page.url());
     report(
       "a cold fragment link keeps its fragment",
-      url.pathname === `/${pins.default}/` && url.hash === "#/docs",
+      url.pathname === home && url.hash === "#/docs",
       `ended on ${url.pathname}${url.hash}`,
     );
     await context.close();
@@ -225,8 +236,12 @@ async function main(): Promise<void> {
      What holds the no-chain-call property up is `test/target.test.ts`'s "a first segment that is not
      a configured chain is a 404 that costs no call" and `test/e2e/multi.e2e.ts`'s fourth case, which
      assert it against a stub that records every call. This case adds that the deployed site answers
-     the same status. The handoff says so rather than implying the site proved more than it did. */
-  {
+     the same status. The handoff says so rather than implying the site proved more than it did.
+     A one-contract build asks the contract for its favicon, as for any path, so there is no 404 to
+     expect. */
+  if (other === undefined) {
+    skip("the favicon is answered 404 on a controlled page", "a one-contract build asks its contract for it");
+  } else {
     const context = await fresh();
     const page = await context.newPage();
     await page.goto(`${base}/`);
@@ -257,7 +272,7 @@ async function main(): Promise<void> {
     const path = new URL(page.url()).pathname;
     report(
       "with service workers blocked the root still shows the application",
-      shown.ok && path === `/${pins.default}/`,
+      shown.ok && path === home,
       `path ${path}, title ${JSON.stringify(shown.title)}`,
     );
     await context.close();
@@ -302,7 +317,8 @@ async function main(): Promise<void> {
     );
     await context.close();
   } else {
-    console.log(`  ${engineName} the cross-origin embed case: skipped, no <chain>/<file>=sha384-… given`);
+    skip("the cross-origin embed case", "no [<chain>/]<file>=sha384-… given");
+    skip("the embed answered by the worker on a controlled page", "no [<chain>/]<file>=sha384-… given");
   }
 
   /* 9 — the same URL asked for by the site's own document, which the service worker must answer from

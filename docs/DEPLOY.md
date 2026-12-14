@@ -122,6 +122,7 @@ The hostname is ignored under a configuration, so any URL will do; what you are 
 |:--|:--|
 | `404 0 B` with `application/octet-stream` | your contract answered 404 itself for that path. The status and the type are the contract's; the gateway passed them through |
 | `404 47 B` with `text/plain` and a body of `gw44: the address does not serve this resource` | nothing answered at that address on that chain — no code, or a contract that does not implement the call. The sentence is the gateway's own |
+| `502` with `text/plain` and a body of `gw44: no RPC endpoint for chain <n> answered: <host> (<why>), …` | no endpoint gave an answer. Each host is named with why: `unreachable` (no response at all), `dropped` (a response that broke off), `timed out`, `HTTP <status>`, `rpc error`, `no result`, `not JSON-RPC`, `not hex` or `too large`. When every one is `unreachable` the sentence adds that a VPN, DNS filter or ad blocker is the common cause, which is the visitor's to check and not the endpoint's. A browser shows the same sentence on the page and in the console |
 
 The second is the one that means your configuration names the wrong address or the wrong chain.
 

@@ -54,6 +54,7 @@ async function renderInline(url: URL): Promise<void> {
   const res = await resolve(target, createFetchRpc(CHAINS), FRAME);
   const type = res.headers.find(([k]) => k === "content-type")?.[1] ?? "";
   const text = new TextDecoder().decode(res.body);
+  if (res.status === 502) console.warn(text.trim()); // as the worker does, for the endpoints' reasons (#124)
   if (res.status !== 200 || !type.startsWith("text/html")) return say(text.trim());
   if (!headersAreHonourable(res)) return say(NEEDS_WORKER);
   document.open();

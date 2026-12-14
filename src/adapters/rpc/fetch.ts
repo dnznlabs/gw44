@@ -40,11 +40,11 @@ class EndpointFailure extends Error {}
 
 /** `AbortSignal.timeout` where the engine has it; an `AbortController` and a timer where it does not,
  *  so an old engine gets the same bound rather than every endpoint "failing" before a request (#97). */
-function timeoutSignal(ms: number): AbortSignal {
-  if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
+function timeoutSignal(ms: number): { signal: AbortSignal; done: () => void } {
+  if (typeof AbortSignal.timeout === "function") return { signal: AbortSignal.timeout(ms), done: () => {} };
   const controller = new AbortController();
-  setTimeout(() => controller.abort(), ms);
-  return controller.signal;
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, done: () => clearTimeout(timer) };
 }
 
 /** The final error, naming each endpoint's host and why it failed. The hosts come from the build's
@@ -88,8 +88,19 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
      rather than guessed afterwards from an error's type, which differs between engines. A request
      the signal aborted is a timeout whatever the engine rejected with. */
   async function callOne(endpoint: string, to: string, data: string): Promise<Uint8Array> {
-    const signal = timeoutSignal(timeoutMs);
-    const lost = (): EndpointFailure => new EndpointFailure(signal.aborted ? "timed out" : "unreachable");
+    const { signal, done } = timeoutSignal(timeoutMs);
+    try {
+      return await callWith(signal, endpoint, to, data);
+    } finally {
+      done();
+    }
+  }
+
+  async function callWith(signal: AbortSignal, endpoint: string, to: string, data: string): Promise<Uint8Array> {
+    /* `unreachable` only before a response: it is the word the VPN-or-filter hint keys on, and a
+       body cut off after the headers means a connection was made. */
+    const lost = (before: boolean): EndpointFailure =>
+      new EndpointFailure(signal.aborted ? "timed out" : before ? "unreachable" : "dropped");
     let res: Response;
     try {
       res = await send(endpoint, {
@@ -102,7 +113,7 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
         referrerPolicy: "no-referrer",
       });
     } catch {
-      throw lost();
+      throw lost(true);
     }
     /* A non-2xx body is not an answer, whatever it contains. Without this, a 429 or a 500 whose
        body happened to be JSON-RPC-shaped would be believed and failover would not happen. */
@@ -112,7 +123,7 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
       text = await readCapped(res, maxBytes);
     } catch (error) {
       if (error instanceof EndpointFailure) throw error;
-      throw lost();
+      throw lost(false);
     }
     let reply: JsonRpcReply;
     try {
@@ -120,6 +131,8 @@ export function createFetchRpc(chains: Chains, options: FetchRpcOptions = {}): R
     } catch {
       throw new EndpointFailure("not JSON-RPC");
     }
+    // `null` parses, and reading `.error` from it would throw outside any stage.
+    if (typeof reply !== "object" || reply === null) throw new EndpointFailure("not JSON-RPC");
     if (reply.error) {
       if (isRevert(reply.error)) throw new RpcRevert();
       throw new EndpointFailure("rpc error");

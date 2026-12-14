@@ -237,6 +237,19 @@ for (const [why, answer] of [
   ["rpc error", async () => reply({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "internal" } })],
   ["no result", async () => reply({ jsonrpc: "2.0", id: 1 })],
   ["not JSON-RPC", async () => new Response("<html>", { status: 200 })],
+  ["not JSON-RPC", async () => new Response("null", { status: 200 })],
+  [
+    "dropped",
+    async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.error(new TypeError("network error"));
+          },
+        }),
+        { status: 200 },
+      ),
+  ],
   ["not hex", async () => reply({ jsonrpc: "2.0", id: 1, result: "nope" })],
 ] as const) {
   test(`a failure the error names as "${why}"`, async () => {

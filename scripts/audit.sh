@@ -249,11 +249,12 @@ ROLLUP_SECONDS=$(( $(date +%s) - ROLLUP_START ))
 info "wall ${ROLLUP_SECONDS}s"
 
 # ---- transcripts, last --------------------------------------------------------------------------
-# After the rollup, so nothing that could read them was still running.
+# After the rollup, so nothing that could read them was still running. Reduced on the way in, so the
+# harness's own records and this machine's paths are never committed (#66).
 
-cp "$CODEX_LOG" "$OUT_DIR/transcripts/leg-1-codex.log"
-cp "$CLAUDE_LOG" "$OUT_DIR/transcripts/leg-2-claude.jsonl"
-cp "$ROLLUP_PROMPT" "$OUT_DIR/transcripts/rollup-prompt.md"
+"$REPO_ROOT/scripts/audit-redact.sh" codex "$CODEX_LOG" "$OUT_DIR/transcripts/leg-1-codex.log"
+"$REPO_ROOT/scripts/audit-redact.sh" claude "$CLAUDE_LOG" "$OUT_DIR/transcripts/leg-2-claude.jsonl"
+"$REPO_ROOT/scripts/audit-redact.sh" text "$ROLLUP_PROMPT" "$OUT_DIR/transcripts/rollup-prompt.md"
 
 # ---- completion ---------------------------------------------------------------------------------
 # audits/README.md's definition, asserted rather than assumed.

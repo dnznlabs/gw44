@@ -83,10 +83,10 @@ turns out to be wrong is corrected in the *next* audit's `AUDIT.md`, marked as s
 
 ## This run
 
-- leg 1 (codex) report directory: `/home/openclaw/src/gw44/audits/2026-11-20/gpt-5.6-sol`
-- leg 2 (claude) report directory: `/home/openclaw/src/gw44/audits/2026-11-20/opus`
+- leg 1 (codex) report directory: `~/src/gw44/audits/2026-11-20/gpt-5.6-sol`
+- leg 2 (claude) report directory: `~/src/gw44/audits/2026-11-20/opus`
 - provenance file, to reproduce verbatim: `/tmp/tmp.GUJZuOlW3t/provenance.txt`
-- write the document to: `/home/openclaw/src/gw44/audits/2026-11-20/AUDIT.md`
+- write the document to: `~/src/gw44/audits/2026-11-20/AUDIT.md`
 
 
 ## Known answer

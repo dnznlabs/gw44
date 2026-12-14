@@ -1,14 +1,12 @@
 Reading additional input from stdin...
 OpenAI Codex v0.158.0
 --------
-workdir: /tmp/tmp.vkiz8XjH75/blind
 model: gpt-5.6-sol
 provider: openai
 approval: never
 sandbox: workspace-write [workdir, /tmp, $TMPDIR]
 reasoning effort: high
 reasoning summaries: none
-session id: 01a1fef9-2ec0-79c3-b765-48d99e243c74
 --------
 user
 # Leg prompt

@@ -5,6 +5,31 @@ import type { CliHost } from "./host.ts";
 const PAGE_MS = 15_000;
 const PAGE_LIMIT = 1 << 20;
 
+/** Streamed against the cap, so a host that sends gigabytes, or a compressed bomb, costs one megabyte. */
+async function readCapped(res: Response, url: URL): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+  let seen = 0;
+  if (res.body === null) return new Uint8Array();
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    seen += value.length;
+    if (seen > PAGE_LIMIT) {
+      await reader.cancel();
+      throw new Error(`${url.origin} sent over ${PAGE_LIMIT} B, not a gw44 shell`);
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(seen);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
+}
+
 export function createNodeHost(): CliHost {
   return {
     env: process.env,
@@ -30,11 +55,13 @@ export function createNodeHost(): CliHost {
       const res = await fetch(url, { signal: AbortSignal.timeout(PAGE_MS) });
       // The root is the shell with a 200; anything else is the host's error, not a page without a recipe.
       if (!res.ok) throw new Error(`${url.href} answered ${res.status}`);
-      // Read whole and then capped, rather than streamed: a shell is under 10 kB, and a host that
-      // sends more than the cap is not serving one.
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length > PAGE_LIMIT) throw new Error(`${url.origin} sent ${bytes.length} B, not a gw44 shell`);
-      return new TextDecoder().decode(bytes);
+      // Another origin's shell carries that origin's configuration, which would be reported as this one's.
+      const final = new URL(res.url);
+      if (final.origin !== url.origin) {
+        await res.body?.cancel();
+        throw new Error(`${url.origin} redirects to ${final.origin}; ask for a URL there instead`);
+      }
+      return new TextDecoder().decode(await readCapped(res, url));
     },
   };
 }

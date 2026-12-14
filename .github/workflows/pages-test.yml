@@ -24,6 +24,10 @@ on:
         description: A published @dnzn/gw44 version to build with, as a project on gw44-version does. Empty builds from this commit.
         type: string
         default: ""
+      verify-only:
+        description: Build and check, deploy nothing; the live site is untouched.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,5 +51,6 @@ jobs:
       config: ${{ inputs.config }}
       chains: chains.json
       embeds: widget.js
+      verify-only: ${{ inputs.verify-only }}
     secrets:
       gw44-read-key: ${{ secrets.GW44_READ_KEY }}

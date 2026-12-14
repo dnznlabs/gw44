@@ -199,7 +199,7 @@ This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/
 | `chains` | Path in your repository to your chains file. |
 | `embeds` | Space-separated resource paths to publish as static copies. See § 6. Omit it if no other site embeds anything of yours. |
 | `expect` | Optional. The three hash lines the build must print, verbatim. Any difference fails the run **before** anything is deployed. |
-| `verify-only` | Optional. Build and check, deploy nothing. The way to exercise the whole path without replacing a live site. |
+| `verify-only` | Optional. Build and check, deploy nothing. The way to exercise the whole path without replacing a live site. It runs outside the `github-pages` environment, so it leaves no deployment record. |
 
 **`actions: read` is not optional, and it is the one a caller forgets.** The called workflow lists this run's artifacts to wait for the one it just uploaded, and GitHub's rule for a call chain is that permissions can only be *maintained or reduced, not elevated* — so the called workflow cannot grant itself what your caller withheld. It is needed from commit `3ee50fe` of this repository onwards; measured in the run that deployed, the effective `GITHUB_TOKEN` then carries `Actions: read` alongside `Contents: read`, `Metadata: read` and `Pages: write`, and before the line existed it carried only the last three.
 

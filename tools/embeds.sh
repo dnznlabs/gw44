@@ -5,18 +5,21 @@
 #   GW44_CONFIG=gw44.json GW44_CHAINS=chains.json GW44_EMBEDS="widget.js" tools/embeds.sh <site dir>
 #   GW44_SITE_URL=https://host  (optional; without it the snippet's host is a placeholder)
 #
+# The package ships this file as `lib/embeds.sh`, beside the `gw44` command, so a deploy that builds
+# from a version and has no checkout runs the same check (M09).
+#
 # Why a copy at all: a host page cannot embed a script that a service worker invents, because the
 # worker only answers pages on its own origin. So the deploy writes the bytes the chain returned as
 # a plain file, and the snippet pins them by `integrity` so the host page is not trusting the site.
 #
 # Each resource is read twice, by the two independent paths `tools/verify.sh` uses — the gateway's
-# own core through `tools/get.ts`, and `cast` cut apart by hand — and refused unless both agree byte
+# own core through `gw44 get`, and `cast` cut apart by hand — and refused unless both agree byte
 # for byte. A copy nobody can check against the chain is worse than no copy.
 set -euo pipefail
 
 SITE=${1:-}
 if [ -z "$SITE" ] || [ ! -d "$SITE" ]; then
-  echo "embeds: usage: tools/embeds.sh <site dir>   (the directory tools/build.ts wrote)" >&2
+  echo "embeds: usage: embeds.sh <site dir>   (the directory the build wrote)" >&2
   exit 2
 fi
 
@@ -33,8 +36,15 @@ if [ -z "$EMBEDS" ]; then
   exit 0
 fi
 
-root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+# Beside the package's `gw44` command, it reads through that; in a checkout, through the same
+# command run from source, from the repository root as before.
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [ -f "$here/cli.js" ]; then
+  get=(node "$here/cli.js" get)
+else
+  cd "$here/.."
+  get=(node tools/get.ts)
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -136,8 +146,8 @@ for path in $EMBEDS; do
 
     # --- the compared side: the gateway's own core ---
     if ! GW44_CONFIG="$CONFIG" GW44_CHAINS="$CHAINS" \
-      node tools/get.ts "https://embeds.invalid$url_path" >"$work/served.bin" 2>"$work/get.err"; then
-      note "$chain $path: tools/get.ts failed — FAILED ($(tail -1 "$work/get.err"))"
+      "${get[@]}" "https://embeds.invalid$url_path" >"$work/served.bin" 2>"$work/get.err"; then
+      note "$chain $path: gw44 get failed — FAILED ($(tail -1 "$work/get.err"))"
       fail=1
       continue
     fi

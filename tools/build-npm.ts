@@ -38,6 +38,9 @@ await Promise.all([
   build({ ...shared, entryPoints: ["src/index.ts"], outfile: `${out}/index.js` }),
 ]);
 await chmod(`${out}/cli.js`, 0o755);
+// The deploy's embed check, so a deploy from a version runs it with no checkout (M09 criterion 5).
+await copyFile("tools/embeds.sh", `${out}/embeds.sh`);
+await chmod(`${out}/embeds.sh`, 0o755);
 // npm packs a licence only from the package's own directory.
 await copyFile("LICENSE", "npm/LICENSE");
 
@@ -50,4 +53,4 @@ for (const name of await readdir(types, { recursive: true })) {
   const text = await readFile(`${types}/${name}`, "utf8");
   await writeFile(`${types}/${name}`, text.replace(/(from "\.{1,2}\/[^"]+)\.ts"/g, '$1.js"'));
 }
-console.log(`built ${out}/cli.js, ${out}/index.js and ${out}/types/`);
+console.log(`built ${out}/cli.js, ${out}/embeds.sh, ${out}/index.js and ${out}/types/`);

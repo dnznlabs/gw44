@@ -92,14 +92,18 @@ Two things the validator cannot decide for you: an endpoint with an API key in i
 
 ### Check the two files before you spend a deploy run
 
-The build is a command, so run it on your own machine first. It comes from a **checkout of `dnznlabs/gw44`**, not from your repository — your repository holds the two JSON files and the caller workflow, and nothing else:
+The build is a command, so run it on your own machine first, from your repository, with the version you will deploy (0.3.0 or later; Node 22 or later):
+
+```bash
+npx @dnzn/gw44@0.3.0 build --config gw44.json --chains chains.json --out /tmp/site
+```
+
+Without `--chains` it uses the package's built-in endpoints, which are this project's and not yours, so pass your file. The same build from a **checkout of `dnznlabs/gw44`**, which is what a deploy on `gw44-ref` runs, writes the same bytes at the commit the version was published from:
 
 ```bash
 git clone https://github.com/dnznlabs/gw44 && cd gw44
 devbox run -- make build CONFIG=/path/to/your/gw44.json GW44_CHAINS=/path/to/your/chains.json
 ```
-
-`GW44_CHAINS` defaults to the checkout's own `./chains.json`, which is this project's endpoints and not yours, so pass your file.
 
 It prints one line per file — a sha256, a size and a name — and those three lines are exactly what `expect` takes in § 5. A mistake in either file fails here, in seconds, with the message § 10 lists, rather than in a deploy run. `GW44_OUT=<dir>` puts the output somewhere other than `dist/`, and `PIN=<chain>:<address>` builds for one contract with no configuration file at all (§ 9).
 
@@ -177,9 +181,9 @@ concurrency:
 
 jobs:
   deploy:
-    uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+    uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@<40-hex commit>
     with:
-      gw44-ref: 3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+      gw44-version: 0.3.0
       config: gw44.json
       chains: chains.json
       embeds: widget.js
@@ -189,7 +193,8 @@ This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/
 
 | Input | Meaning |
 |:--|:--|
-| `gw44-ref` | The gw44 commit to build from, as a **full 40-character SHA**. A branch or a tag is refused, because a project that deploys from a moving branch has no way to say what it shipped. |
+| `gw44-version` | The `@dnzn/gw44` version to build with, **exact** (`0.3.0`; a range is refused). The run fetches that package and builds with its `gw44 build`, with no checkout of this repository and no devbox; Node and Foundry are installed at pinned versions. From 0.3.0. |
+| `gw44-ref` | Instead of `gw44-version`: the gw44 commit to check out and build under devbox, as a **full 40-character SHA**. A branch or a tag is refused, because a project that deploys from a moving branch has no way to say what it shipped. Kept until no caller uses it. |
 | `config` | Path **in your repository** to your `gw44.json`. |
 | `chains` | Path in your repository to your chains file. |
 | `embeds` | Space-separated resource paths to publish as static copies. See § 6. Omit it if no other site embeds anything of yours. |
@@ -200,7 +205,7 @@ This repository's own caller is [`.github/workflows/pages-test.yml`](../.github/
 
 **What a missing grant looks like has not been measured here**, so: it fails either when the call is validated, before the job starts, or inside the wait step as an artifacts call that cannot read the run — and the second does not read as a permissions problem at all. Either way the fix is the line. If you meet it, the message is worth adding to § 10.
 
-**Pin the commit twice.** `uses:` pins the workflow; `gw44-ref` pins the source it builds. They should be the same commit, and nothing inside the workflow can check that — `uses:` is resolved by GitHub before the job starts and is not readable from inside it.
+**Pin the workflow by commit, and the build by version.** `uses:` pins the workflow file to a commit, which GitHub resolves before the job starts; `gw44-version` names the package it builds with, which carries npm provenance naming the commit it was published from. On `gw44-ref` the same commit goes in both places, and nothing inside the workflow can check that they match.
 
 **`expect`, once you have deployed once.** The build step prints the three lines in the run's log, and § 3's local build prints the same three; copy them verbatim and pass them back — the ones below are this repository's two-chain fixture at `a0f6f09`, so they are an example and not a value to copy; the next run then refuses to deploy anything whose bytes differ from what you reviewed:
 
@@ -263,7 +268,7 @@ npx --prefer-online @dnzn/gw44@latest get https://your-host/1/widget.js
 
 The `config:` line is what your page says it serves; if it names the wrong contract, the deploy used the wrong `gw44.json`. `curl https://your-host/` shows the same, with the `cast` calls that read each document by hand.
 
-The two thorough checks, `make check-site` and `make verify`, run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref` — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
+The two thorough checks, `make check-site` and `make verify`, run from a **checkout of `dnznlabs/gw44`** (§ 3), against the site you deployed. Check it out at the **same commit you deployed** — the one in `gw44-ref`, or the one your `gw44-version` was published from, which `npm view @dnzn/gw44@<version> gitHead` prints — so that what checks the site is what built it; `git clone` gives you the default branch, which may have moved since. The browser engines are a download of their own — into Playwright's shared cache, `~/.cache/ms-playwright`, so once per **machine** rather than per checkout, and about 1.3 GB for three:
 
 ```bash
 devbox run -- make browsers ENGINES="chromium firefox webkit"
@@ -359,6 +364,8 @@ Failures this project has actually met, with the message each one gives.
 |:--|:--|
 | `git@github.com: Permission denied (publickey)`, then `fatal: Could not read from remote repository` | a deploy key the caller passes that is not on `dnznlabs/gw44`, or not the same pair ([#92](https://github.com/dnznlabs/gw44/issues/92)). The key is optional: remove `gw44-read-key` from the caller, or prove the pair with the `ssh -T` line in § 5. |
 | `gw44-ref must be a full 40-character commit SHA; got 'main'` | `gw44-ref` is a branch or a tag. Pin the commit. |
+| `gw44-version must be an exact version such as 0.3.0; got '…'` | `gw44-version` is a range or a tag such as `latest`. Name the version. |
+| `neither gw44-version nor gw44-ref given`, or `… both given` | give one of the two. |
 | `<name> is empty; both config and chains are required`, or `<name> names no file in this repository: …` | a path input is empty or points at nothing. Both are checked before the build. |
 | `the build is not pinned; refusing to deploy an unpinned gateway` | neither `config` nor a pin reached the build, so it would have served every chain in the chains file at every URL. |
 | `the build does not match expect; nothing is deployed` | the bytes differ from the `expect` you passed. Compare the printed lines with yours before assuming the build is wrong: a changed `gw44-ref` changes them legitimately. |

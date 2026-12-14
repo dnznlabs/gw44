@@ -158,6 +158,16 @@ build             devbox run -- make build
 
 `npx @dnzn/gw44@<version> build` writes the same files when the version's scoped files match that commit. To check, read the commit the version was published from (its provenance, read as [`docs/DEPLOY.md`](docs/DEPLOY.md) § 7 shows), then confirm `git diff cb896e6 <that commit> -- $(grep -v '^#' audits/SCOPE)` prints nothing.
 
+**Changed since the review.** Four commits touch scoped files after `cb896e6`, each a fix reviewed in its own PR. From 0.4.0 on, that diff prints them and nothing else:
+
+| Commit | Files | What |
+|:--|:--|:--|
+| `a5acf3e` | `src/core/resolve.ts`, `src/adapters/cli/cli.ts` | A11 and A15 of the fifth run: a refused content-encoding is not echoed, and `--rpc __proto__=…` is refused (#148) |
+| `dfbbf6d` | `src/adapters/cli/node.ts` | A5 of the fifth run: the recipe page is capped as it streams, and a cross-origin root is refused (#149) |
+| `474c1b4`, `6732c51` | `src/adapters/rpc/fetch.ts`, `src/adapters/sw/sw.ts`, `src/adapters/sw/boot.ts` | #124 and #97: the 502 names each endpoint's host and why it failed, and `AbortSignal.timeout` falls back to a timer (#152) |
+
+The hashes below are `cb896e6`'s. Those commits move them; the next run's scope commit takes them in.
+
 At that commit the unpinned build writes three files, and `make build` prints their hashes as it writes them:
 
 ```

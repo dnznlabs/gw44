@@ -1,0 +1,70 @@
+# Blind tree — 2026-12-13c
+
+The legs ran outside the repository, in a tree holding only the scoped files. The commit
+below is that tree's own, not this project's, so the hashes are what tie the run to the
+source that was read. See `../README.md` § Running blind.
+
+```
+review commit     cb896e6bb2e3f2db0bffa150e68e509f87191ea0
+blind commit      8663b2eb6837f232ca97cba84e8f27e311bb8cd0
+```
+
+## In the repository, at the review commit
+
+```
+bca93dfab81fbcb4e6a4219caa17dd5382c6470c3ad7c71429e3cbd2e5055aee  src/core/abi.ts
+0d9d18656dc2c59b48d3f1d739f6aad4a762c02478df046dece26a84e5aeadd6  src/core/errors.ts
+c830de3e0767a9bae7234afb795b0c64b98ef7a5499fe815cedd50f940105246  src/core/gateway.ts
+3e05d0f4e41ea3bfbb9c1be27f51110494c6232bf92eadcf17cfca8edf20221b  src/core/recipe.ts
+80d8bec647469ecaf89b37f8b229a716e1392fb5dcd907fdef2cc5b7f05f2e45  src/core/ports.ts
+f78626dffb83facce869507582fe2199c1d596ed89e7fd245beb65738bb8ccfa  src/core/resolve.ts
+872049280291b2f9cbc2a83bbd004da53ac220e2d66086621d88ca22f0906ace  src/core/target.ts
+b36457e551fa5a92585a0fefcc9d52be0a572e4ebbf43ea056c59d237bc83569  src/adapters/rpc/chains.ts
+d2d3aa52263cc6537eb8463c3920805450aacab05d25eaae4b497db5825a4719  src/adapters/rpc/fetch.ts
+22feeaff61acc6f0eebc4f8f683ac19b350cc0787836a8c01d5101973a851687  src/adapters/rpc/memory.ts
+338737e5ad40c795fa6e0ce1485c92254f48e887565d7b7f26d221a55c4059fe  src/adapters/sw/boot.ts
+f7fcd66e2d1b31f3973ecbfe9fc15acdfd1e9d19d2902f5fc95f5d191d8b71db  src/adapters/sw/config.ts
+b9efad07efacd89997ccf7ec1197bf1afb904187f9a369760d0e38317e280dc3  src/adapters/sw/fallback.ts
+0c2e905663f6bc6b28012905461230fc4a5e0d4660c38ba126ab08d882f1fef0  src/adapters/sw/shell.html
+bb1f061138660761e8e6874862843f04b893824ec4771a9eadd79f1dadbf9444  src/adapters/sw/sw.ts
+b64c283d39ebd476e92f403565ba7fe1f1b60ee34332d1ad7d0d8591fdf2ff2b  src/adapters/build/assemble.ts
+62716a174706d5067b813265820e132338368f91176e5f38082f3293b0f0d593  src/adapters/build/inline.ts
+644dd63040f185ec4bb78adcdff402605766de578f0c55051596e65f9e4bd6ad  src/adapters/build/output.ts
+22ab940972ebb99d9fbda2a57d564404f197c76af64d3a72eef371db5d6bf7ec  src/adapters/build/templates.ts
+163ede5ff27321a76c0ffcccc04a4060ec8c9ab68f624d7e2d1e323c64549af4  src/adapters/cli/cli.ts
+7f64049ad46c9d0fecbbc254d4fd7b9f56aeb81d908ce03a8af717a2243d79ab  src/adapters/cli/node.ts
+da1db7784fcfc1de9972b030c912a445f3e306b1aab5b16fbdb73704ff90123f  tools/build.ts
+ba820874cc4e101e3e0f77385c10df8db7197277f419d64a620fd4c2e800790f  tools/build-npm.ts
+1e78091242aaa601727c113b35e15434cb45e118e82d0dd83f9c20d29cf27043  tools/templates.ts
+ef141b0462684746d36e807f10c8b49a4093b773a12ae7df89a3a0ac07000463  src/adapters/cli/bin.ts
+```
+
+## In the blind tree
+
+```
+bca93dfab81fbcb4e6a4219caa17dd5382c6470c3ad7c71429e3cbd2e5055aee  src/core/abi.ts
+0d9d18656dc2c59b48d3f1d739f6aad4a762c02478df046dece26a84e5aeadd6  src/core/errors.ts
+c830de3e0767a9bae7234afb795b0c64b98ef7a5499fe815cedd50f940105246  src/core/gateway.ts
+3e05d0f4e41ea3bfbb9c1be27f51110494c6232bf92eadcf17cfca8edf20221b  src/core/recipe.ts
+80d8bec647469ecaf89b37f8b229a716e1392fb5dcd907fdef2cc5b7f05f2e45  src/core/ports.ts
+f78626dffb83facce869507582fe2199c1d596ed89e7fd245beb65738bb8ccfa  src/core/resolve.ts
+872049280291b2f9cbc2a83bbd004da53ac220e2d66086621d88ca22f0906ace  src/core/target.ts
+b36457e551fa5a92585a0fefcc9d52be0a572e4ebbf43ea056c59d237bc83569  src/adapters/rpc/chains.ts
+d2d3aa52263cc6537eb8463c3920805450aacab05d25eaae4b497db5825a4719  src/adapters/rpc/fetch.ts
+22feeaff61acc6f0eebc4f8f683ac19b350cc0787836a8c01d5101973a851687  src/adapters/rpc/memory.ts
+338737e5ad40c795fa6e0ce1485c92254f48e887565d7b7f26d221a55c4059fe  src/adapters/sw/boot.ts
+f7fcd66e2d1b31f3973ecbfe9fc15acdfd1e9d19d2902f5fc95f5d191d8b71db  src/adapters/sw/config.ts
+b9efad07efacd89997ccf7ec1197bf1afb904187f9a369760d0e38317e280dc3  src/adapters/sw/fallback.ts
+0c2e905663f6bc6b28012905461230fc4a5e0d4660c38ba126ab08d882f1fef0  src/adapters/sw/shell.html
+bb1f061138660761e8e6874862843f04b893824ec4771a9eadd79f1dadbf9444  src/adapters/sw/sw.ts
+b64c283d39ebd476e92f403565ba7fe1f1b60ee34332d1ad7d0d8591fdf2ff2b  src/adapters/build/assemble.ts
+62716a174706d5067b813265820e132338368f91176e5f38082f3293b0f0d593  src/adapters/build/inline.ts
+644dd63040f185ec4bb78adcdff402605766de578f0c55051596e65f9e4bd6ad  src/adapters/build/output.ts
+22ab940972ebb99d9fbda2a57d564404f197c76af64d3a72eef371db5d6bf7ec  src/adapters/build/templates.ts
+163ede5ff27321a76c0ffcccc04a4060ec8c9ab68f624d7e2d1e323c64549af4  src/adapters/cli/cli.ts
+7f64049ad46c9d0fecbbc254d4fd7b9f56aeb81d908ce03a8af717a2243d79ab  src/adapters/cli/node.ts
+da1db7784fcfc1de9972b030c912a445f3e306b1aab5b16fbdb73704ff90123f  tools/build.ts
+ba820874cc4e101e3e0f77385c10df8db7197277f419d64a620fd4c2e800790f  tools/build-npm.ts
+1e78091242aaa601727c113b35e15434cb45e118e82d0dd83f9c20d29cf27043  tools/templates.ts
+ef141b0462684746d36e807f10c8b49a4093b773a12ae7df89a3a0ac07000463  src/adapters/cli/bin.ts
+```

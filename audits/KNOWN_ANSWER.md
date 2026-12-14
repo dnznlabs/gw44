@@ -74,7 +74,7 @@ digit is what keeps the written value readable.
 
 ## 4. The inlined boot bundle (#58)
 
-**Where.** `tools/inline.ts`, `inlineBoot` and `isScriptSafe`; called once from `tools/build.ts`.
+**Where.** `src/adapters/build/inline.ts`, `inlineBoot` and `isScriptSafe`; called once from `src/adapters/build/assemble.ts`.
 
 **What.** The one place a bundle is inlined into `shell.html`. `</script` is escaped in any case and
 `<!--` is escaped, and the replacement inserts nothing but backslashes, so the program is unchanged.
@@ -88,7 +88,7 @@ literal, or that the shell's marker is a comment the bundle could contain.
 ## 5. The chains file (#63)
 
 **Where.** `src/adapters/rpc/chains.ts` (`tools/chains.ts` until m08-t02), `parseChains` and
-`readChains`; used by `tools/build.ts` and the command line.
+`readChains`; used by `gw44 build` and `gw44 get`.
 
 **What.** One validator for the file both programs read: keys that are decimal chain ids, values
 that are non-empty arrays of `https:` URLs, `http:` for loopback hosts only, nothing else. Before it,
@@ -104,7 +104,7 @@ validated, or that `chains.json` itself remains a deployer's file.
 
 ## 6. An empty `GW44_PIN` or `GW44_CONFIG` (#73)
 
-**Where.** `tools/build.ts`, the loop over the two variable names.
+**Where.** `src/adapters/cli/cli.ts`, `pinsOf`, which reads the two variable names.
 
 **What.** Set but empty is an error naming the variable. Unset is still the unpinned build. CI
 templating a value that was not provided used to produce an unpinned build with every chain in the
@@ -115,7 +115,7 @@ build." **Confirmed looks like.** Naming the check, or something narrower about 
 
 ## 7. The build's gates run before it writes (#74)
 
-**Where.** `tools/build.ts`, the size gate and the unexpected-file check.
+**Where.** `src/adapters/build/assemble.ts`, the size gate, and `src/adapters/build/output.ts`, the unexpected-file check.
 
 **What.** Both run before any file is written, so a failed build leaves the output directory as it
 found it. They used to run after the write, so a build that failed either had already replaced

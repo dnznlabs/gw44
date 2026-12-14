@@ -21,6 +21,8 @@ Use GitHub private vulnerability reporting on this repository. Do not open a pub
 
 **Fourth run, 2026-12-13.** The same method over eighteen files: the third run's fifteen with `tools/chains.ts` moved to `src/adapters/rpc/chains.ts`, plus `src/core/gateway.ts` and `src/core/recipe.ts`, which m08-t02 put on the browser's path and into the shell. Scope commit `144ab12`; the rollup is [`audits/2026-12-13/AUDIT.md`](audits/2026-12-13/AUDIT.md). **15 findings accepted, 1 High, 1 Medium, 9 Low, 4 informational**, six reported by both legs. Neither leg re-reported any of the eight fixes as open. The one finding against the new code is A3, the recipe's unquoted endpoint, fixed before merge; the High and the Medium are A1 and A2 again.
 
+**Fifth run, 2026-12-13c.** The same method over twenty-five files, after M09 moved the site build into the package: the fourth run's eighteen with `tools/inline.ts` moved to `src/adapters/build/`, plus the rest of that directory (`assemble.ts`, `output.ts`, `templates.ts`), `src/adapters/cli/cli.ts`, `node.ts` and `bin.ts`, `tools/templates.ts` and `tools/build-npm.ts` — the code `npx @dnzn/gw44 build` runs. Scope commit `cb896e6`; the rollup is [`audits/2026-12-13c/AUDIT.md`](audits/2026-12-13c/AUDIT.md). **17 findings accepted, 1 High, 2 Medium, 9 Low, 5 informational**, five reported by both legs. Neither leg re-reported any of the eight fixes as open. The letter is there because an earlier run that day, `2026-12-13b`, failed when its second leg's API calls stalled, and left nothing. The High and the first Medium are A1 and A2 again; nothing in the new build path is above Low.
+
 ## Trust model
 
 A visitor trusts three things, and the gateway adds no fourth:
@@ -109,6 +111,28 @@ The run read the eight fixes of m02-t04 and graded them against a known answer w
 | A14 | Info | What the header allowlist lets through, and one inert entry | **carried** — [#96](https://github.com/dnznlabs/gw44/issues/96) and [#101](https://github.com/dnznlabs/gw44/issues/101) |
 | A15 | Info | One contract, unboundedly many origins, in the host form | **carried** — [#64](https://github.com/dnznlabs/gw44/issues/64) |
 
+### Fifth run, 2026-12-13c
+
+| ID | Severity | Finding | State |
+|:---|:---------|:--------|:------|
+| A1 | High | Several chains of one project share one origin | **limit** — roadmap decision 9 and § Trust model, the fifth time both legs report it |
+| A2 | Medium | Unpinned host form: every contract shares a registrable domain | **limit** — § What it does not defend, "Cookies across contracts"; needs the Public Suffix List (M05) |
+| A3 | Medium | The framing default covers `html()` only, so an ERC-5219-only contract's pages are all frameable | **carried** — [#96](https://github.com/dnznlabs/gw44/issues/96), graded Low there; this run's Medium adds that such a contract never receives the root default at all |
+| A4 | Low | The per-endpoint timeout multiplies across the list | **carried** — [#18](https://github.com/dnznlabs/gw44/issues/18) |
+| A5 | Low | `gw44 get` buffers a whole page before its 1 MiB cap, and follows redirects when it looks for a recipe | **carried** — [#140](https://github.com/dnznlabs/gw44/issues/140), new |
+| A6 | Low | `writeSite` follows a symlink already in the output directory | **carried** — [#95](https://github.com/dnznlabs/gw44/issues/95), now in `src/adapters/build/output.ts` |
+| A7 | Low | A non-2xx endpoint response body is never cancelled | **carried** — [#60](https://github.com/dnznlabs/gw44/issues/60) |
+| A8 | Low | The 16 MiB cap is per call; concurrent sub-resources multiply it | **carried** — [#69](https://github.com/dnznlabs/gw44/issues/69) and [#93](https://github.com/dnznlabs/gw44/issues/93), ruled for M04 |
+| A9 | Low | RPC endpoint redirects are followed | **carried** — [#70](https://github.com/dnznlabs/gw44/issues/70) |
+| A10 | Low | The chains validator admits loopback `http:` into a public build | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
+| A11 | Low | A contract's `content-encoding` value reaches the terminal raw under `gw44 get` | **carried** — [#141](https://github.com/dnznlabs/gw44/issues/141), new |
+| A12 | Low | The reload guard's window runs from the previous attempt, so a boot cycle over 10 s never trips it | **carried** — [#142](https://github.com/dnznlabs/gw44/issues/142), new; one leg, not yet reproduced |
+| A13 | Info | The query string reaches the endpoint operator in calldata | **limit** — how ERC-5219 carries parameters; F14 of the first run |
+| A14 | Info | A keyed endpoint is published in the recipe and both bundles | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
+| A15 | Info | `--rpc __proto__=<url>` is dropped rather than refused | **carried** — [#143](https://github.com/dnznlabs/gw44/issues/143), new |
+| A16 | Info | An endpoint containing `__GW44_PINS__` changes the template's marker count | **accepted** — the build refuses it, which is the marker check working; the leg found no injection |
+| A17 | Info | The deployed worker has no kill switch | **carried** — [#143](https://github.com/dnznlabs/gw44/issues/143), new |
+
 The nine informational items of the first run are in its `AUDIT.md` § 2.4, ungraded and carried so the next review can cite them. One is worth repeating here because it is the question this review most needed answered: **no route was found by which a URL reaches a contract the build did not configure**, in any of the three build shapes.
 
 ## What the review did not cover
@@ -128,19 +152,20 @@ The nine informational items of the first run are in its `AUDIT.md` § 2.4, ungr
 The review read source, and what a visitor runs is the build's output. A reader checks that the two correspond:
 
 ```
-reviewed commit   be92f1f7fcb34121bd7c05203411850fbb64dd5f
+reviewed commit   cb896e6bb2e3f2db0bffa150e68e509f87191ea0
 build             devbox run -- make build
+                  or: npx @dnzn/gw44@<version> build, from a version whose scoped files match it
 ```
 
 At that commit the unpinned build writes three files, and `make build` prints their hashes as it writes them:
 
 ```
-5e56b9250ae65fbb6d5299f8004c2546cf5949dbb2cf0ab199eeed8cfaa33c1c     8362  404.html
-55d0a577d5578aa295fa3ca869809c8f15440dd87ee89ee0d5da3472e3358cfe     7417  gw44-sw.js
-5e56b9250ae65fbb6d5299f8004c2546cf5949dbb2cf0ab199eeed8cfaa33c1c     8362  index.html
+9bd5a61d0c95e7930a4107ce6d5fe8560cb0b39347d058a57b245aa0b6de233e     9549  404.html
+3b644432ff8a8329fc51e2bf42231ff78b9d77257b4dd073d60df3a28ad865e2     8288  gw44-sw.js
+9bd5a61d0c95e7930a4107ce6d5fe8560cb0b39347d058a57b245aa0b6de233e     9549  index.html
 ```
 
-A pinned or configured build has its own three hashes, which depend on the contracts and endpoints compiled in; CI builds each shape twice from one commit and compares them, so the figures above are reproducible rather than merely recorded. The per-file hashes of the reviewed **source** are in [`audits/2026-11-20/BLIND.md`](audits/2026-11-20/BLIND.md), which also records the hashes of the tree the legs actually read.
+A pinned or configured build has its own three hashes, which depend on the contracts and endpoints compiled in; CI builds each shape twice from one commit and compares them, so the figures above are reproducible rather than merely recorded. The per-file hashes of the reviewed **source** are in [`audits/2026-12-13c/BLIND.md`](audits/2026-12-13c/BLIND.md), which also records the hashes of the tree the legs actually read. **This section names the latest run's scope commit and is updated in the same PR as that run's disposition**; the earlier runs' commits are in their own `AUDIT.md` § 1.
 
 ## What the gateway defends
 

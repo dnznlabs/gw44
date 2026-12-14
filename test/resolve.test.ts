@@ -110,6 +110,15 @@ test("a compressed body is refused rather than served as garbage", async () => {
   assert.equal(res.status, 502);
 });
 
+test("a refused content-encoding is not echoed into the error body", async () => {
+  const get = gateway([[encodeRequest(["x"], []), requestResult(200, "", [["Content-Encoding", "\x1b]52;c;aGk=\x07"]])]]);
+
+  const res = await get("/x");
+
+  assert.equal(res.status, 502);
+  assert.doesNotMatch(text(res.body), /\x1b|aGk=/);
+});
+
 test("a status a Response cannot carry is a bad response", async () => {
   const get = gateway([[encodeRequest(["x"], []), requestResult(42, "", [])]]);
 

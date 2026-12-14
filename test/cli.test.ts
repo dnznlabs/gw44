@@ -208,6 +208,7 @@ test("mistakes in the arguments exit 2 and write nothing to stdout", async () =>
     ["get", `${HOST_FORM}/`, "--chains", "absent.json"],
     ["get", `${HOST_FORM}/`, "--rpc", "1=ftp://x"],
     ["get", `${HOST_FORM}/`, "--rpc", "http://x"],
+    ["get", `${HOST_FORM}/`, "--rpc", "__proto__=https://x.invalid"],
     ["get", `${HOST_FORM}/`, "--unknown"],
   ];
 

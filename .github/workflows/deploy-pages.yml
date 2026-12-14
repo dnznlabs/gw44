@@ -82,7 +82,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: github-pages
+    # GitHub opens a deployment record when a job with an environment starts, whatever its steps do,
+    # so a verify-only run takes none: its record would read as a deploy that published nothing (#120).
+    environment: ${{ !inputs.verify-only && 'github-pages' || '' }}
     steps:
       # First, before a checkout: a ref that is not a commit, or a version that is a range, cannot be
       # pinned, and a project that deploys from something that moves has no way to say what it shipped.

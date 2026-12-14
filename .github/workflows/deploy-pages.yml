@@ -173,7 +173,8 @@ jobs:
         with:
           node-version: 24
       - if: inputs.gw44-version != '' && inputs.embeds != ''
-        uses: foundry-rs/foundry-toolchain@v1
+        # A third-party action in a job holding `pages: write` and `id-token: write`: pinned by commit.
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: v1.7.1
 

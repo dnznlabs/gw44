@@ -5,9 +5,6 @@
 # Run by hand, from `main`, and only there. Not on push, not on a schedule, not from a branch
 # (m02-t01 § Out of scope): a deploy is a decision, and the site it replaces is what the next
 # milestone's checks are measured against.
-#
-# `gw44-read-key` is passed although this repository's own token could read it: the secret is the
-# path a caller elsewhere depends on, and a path nobody exercises is a path nobody knows works.
 name: pages-test
 
 on:
@@ -52,5 +49,3 @@ jobs:
       chains: chains.json
       embeds: widget.js
       verify-only: ${{ inputs.verify-only }}
-    secrets:
-      gw44-read-key: ${{ secrets.GW44_READ_KEY }}

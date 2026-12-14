@@ -131,7 +131,7 @@ The run read the eight fixes of m02-t04 and graded them against a known answer w
 | A14 | Info | A keyed endpoint is published in the recipe and both bundles | **carried** — [#94](https://github.com/dnznlabs/gw44/issues/94) |
 | A15 | Info | `--rpc __proto__=<url>` is dropped rather than refused | **carried** — [#143](https://github.com/dnznlabs/gw44/issues/143), new |
 | A16 | Info | An endpoint containing `__GW44_PINS__` changes the template's marker count | **accepted** — the build refuses it, which is the marker check working; the leg found no injection |
-| A17 | Info | The deployed worker has no kill switch | **carried** — [#143](https://github.com/dnznlabs/gw44/issues/143), new |
+| A17 | Info | The deployed worker has no kill switch | **carried** — [#145](https://github.com/dnznlabs/gw44/issues/145), new; a decision for the Product Owner |
 
 The nine informational items of the first run are in its `AUDIT.md` § 2.4, ungraded and carried so the next review can cite them. One is worth repeating here because it is the question this review most needed answered: **no route was found by which a URL reaches a contract the build did not configure**, in any of the three build shapes.
 
@@ -154,8 +154,9 @@ The review read source, and what a visitor runs is the build's output. A reader 
 ```
 reviewed commit   cb896e6bb2e3f2db0bffa150e68e509f87191ea0
 build             devbox run -- make build
-                  or: npx @dnzn/gw44@<version> build, from a version whose scoped files match it
 ```
+
+`npx @dnzn/gw44@<version> build` writes the same files when the version's scoped files match that commit. To check, read the commit the version was published from (its provenance, or `npm view @dnzn/gw44@<version> gitHead`), then confirm `git diff cb896e6 <that commit> -- $(grep -v '^#' audits/SCOPE)` prints nothing.
 
 At that commit the unpinned build writes three files, and `make build` prints their hashes as it writes them:
 

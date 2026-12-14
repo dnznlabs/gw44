@@ -158,7 +158,7 @@ build             devbox run -- make build
 
 `npx @dnzn/gw44@<version> build` writes the same files when the version's scoped files match that commit. To check, read the commit the version was published from (its provenance, read as [`docs/DEPLOY.md`](docs/DEPLOY.md) § 7 shows), then confirm `git diff cb896e6 <that commit> -- $(grep -v '^#' audits/SCOPE)` prints nothing.
 
-**Changed since the review.** Four commits touch scoped files after `cb896e6`, each a fix reviewed in its own PR. From 0.4.0 on, that diff prints them and nothing else:
+**Changed since the review.** Four commits touch scoped files after `cb896e6`, each a fix reviewed in its own PR. For 0.4.0, that diff prints them and nothing else:
 
 | Commit | Files | What |
 |:--|:--|:--|

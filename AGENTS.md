@@ -18,7 +18,7 @@ A static web gateway for ERC-8244 `html()` and ERC-5219 `request()`. Two shipped
 - `src/index.ts` — the npm package's library surface. A name is exported when a consumer needs it.
 - `npm/` — the published package: its own `package.json` and `README.md`, with `lib/` built into it.
 - `tools/` — `templates.ts` (esbuild, the templates), `build.ts` (`gw44 build` from source, to `dist/`), `build-npm.ts` (the npm package to `npm/lib/`), `check-pack.sh` (the packed `gw44 build` against `make build`), `serve.ts` (a stand-in static host), `get.ts` (the command line run from source).
-- `test/*.test.ts` unit, `test/e2e/*.e2e.ts` browser. `mk/*.mk` make targets, `procs/*.yml` the `make serve` processes.
+- `test/*.test.ts` unit, `deploy-workflow.test.ts` among them running `deploy-pages.yml`'s own step bodies, cut out by step name; `test/e2e/*.e2e.ts` browser. `mk/*.mk` make targets, `procs/*.yml` the `make serve` processes.
 
 ## Commands
 

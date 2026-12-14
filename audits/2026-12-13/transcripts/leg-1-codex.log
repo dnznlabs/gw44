@@ -5,14 +5,12 @@ WARNING: This thread is configured to ask a human for approval. `codex exec` run
 - To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
 OpenAI Codex v0.174.0
 --------
-workdir: /tmp/tmp.BUQEyeZ3vC/blind
 model: gpt-5.6-sol
 provider: openai
 approval: on-request
 sandbox: workspace-write [workdir, /tmp, $TMPDIR]
 reasoning effort: high
 reasoning summaries: none
-session id: 01a27163-9f9e-7670-99f0-18c9161c51b1
 --------
 user
 # Leg prompt
@@ -4107,7 +4105,7 @@ exec
 /bin/bash -lc "node -e \"for (const s of ['https://rpc.example/; touch /tmp/gw44-proof #','https://rpc.example/"'$(id)'"','https://rpc.example/\\n;touch /tmp/gw44-proof']) { try { const u=new URL(s); console.log(JSON.stringify(s),u.protocol,u.hostname,JSON.stringify(u.href)); } catch(e) { console.log('ERR',JSON.stringify(s),e.message) } }\"" in /tmp/tmp.BUQEyeZ3vC/blind
  succeeded in 0ms:
 "https://rpc.example/; touch /tmp/gw44-proof #" https: rpc.example "https://rpc.example/;%20touch%20/tmp/gw44-proof%20#"
-"https://rpc.example/uid=1000(dxnzn) gid=1000(dxnzn) groups=1000(dxnzn)" https: rpc.example "https://rpc.example/uid=1000(dxnzn)%20gid=1000(dxnzn)%20groups=1000(dxnzn)"
+"https://rpc.example/uid=1000(user) gid=1000(user) groups=1000(user)" https: rpc.example "https://rpc.example/uid=1000(user)%20gid=1000(user)%20groups=1000(user)"
 "https://rpc.example/\n;touch /tmp/gw44-proof" https: rpc.example "https://rpc.example/;touch%20/tmp/gw44-proof"
 
 apply patch

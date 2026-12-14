@@ -1,14 +1,12 @@
 Reading additional input from stdin...
 OpenAI Codex v0.158.0
 --------
-workdir: /tmp/tmp.WSl2mhjyqV/blind
 model: gpt-5.6-sol
 provider: openai
 approval: never
 sandbox: workspace-write [workdir, /tmp, $TMPDIR]
 reasoning effort: high
 reasoning summaries: none
-session id: 01a1ff7a-cb5a-7e63-99ea-cf8a644b9814
 --------
 user
 # Leg prompt
@@ -2074,13 +2072,13 @@ exec
 /bin/bash -lc 'ls -la && find . -maxdepth 3 -type f -print | sort && git diff --stat && git status --short && ls -ld /tmp/tmp.WSl2mhjyqV/legs/gpt-5.6-sol' in /tmp/tmp.WSl2mhjyqV/blind
  succeeded in 0ms:
 total 0
-drwxrwxr-x 7 openclaw openclaw 140 Nov 21 13:03 .
-drwx------ 4 openclaw openclaw 120 Nov 21 12:59 ..
-dr-xr-xr-x 2 openclaw openclaw  40 Nov 21 13:03 .agents
-dr-xr-xr-x 2 openclaw openclaw  40 Nov 21 13:03 .codex
-drwxrwxr-x 7 openclaw openclaw 240 Nov 21 12:59 .git
-drwxrwxr-x 4 openclaw openclaw  80 Nov 21 12:59 src
-drwxrwxr-x 2 openclaw openclaw 100 Nov 21 12:59 tools
+drwxrwxr-x 7 user user 140 Nov 21 13:03 .
+drwx------ 4 user user 120 Nov 21 12:59 ..
+dr-xr-xr-x 2 user user  40 Nov 21 13:03 .agents
+dr-xr-xr-x 2 user user  40 Nov 21 13:03 .codex
+drwxrwxr-x 7 user user 240 Nov 21 12:59 .git
+drwxrwxr-x 4 user user  80 Nov 21 12:59 src
+drwxrwxr-x 2 user user 100 Nov 21 12:59 tools
 ./.git/COMMIT_EDITMSG
 ./.git/HEAD
 ./.git/config
@@ -2110,7 +2108,7 @@ drwxrwxr-x 2 openclaw openclaw 100 Nov 21 12:59 tools
 ./tools/build.ts
 ./tools/chains.ts
 ./tools/inline.ts
-drwxrwxr-x 2 openclaw openclaw 40 Nov 21 12:59 /tmp/tmp.WSl2mhjyqV/legs/gpt-5.6-sol
+drwxrwxr-x 2 user user 40 Nov 21 12:59 /tmp/tmp.WSl2mhjyqV/legs/gpt-5.6-sol
 
 exec
 /bin/bash -lc "node - <<'NODE'

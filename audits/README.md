@@ -48,11 +48,18 @@ audits/
     BLIND.md                    the review commit, and every scoped file's hash in both trees
     <codex model>/full-report.md
     <claude model>/full-report.md
-    transcripts/                everything each leg printed, tool calls included
+    transcripts/                what each leg read, ran and wrote, tool calls included
 ```
 
 The transcripts are the only evidence of what a leg read, so they are committed with the findings.
 They land last, after the rollup, and never while a leg or the rollup could read them.
+They are reduced on the way in by `scripts/audit-redact.sh`: the harness's own records (init,
+hooks, the closing result with its cost and sign-in date), session ids and the working-directory
+header go, and home directories and the OS user's name are rewritten, since a leg's `ls -l` or
+`which` prints both (#66). Home paths keep their layout under `~`: the account is hidden, not
+where a checkout sits. The removal is by known field, so it would fail open on a harness that adds
+one; `audit-redact.sh check` asserts the result before a run counts as complete. The runs before 2026-12-14 were reduced the same way after the fact;
+git history keeps the originals.
 
 One directory per audit date. **Audits are append-only: a past audit is never edited**, because the
 rollup of a later audit cites it. A finding that turns out to be wrong is corrected in the *next*

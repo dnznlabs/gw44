@@ -249,11 +249,12 @@ ROLLUP_SECONDS=$(( $(date +%s) - ROLLUP_START ))
 info "wall ${ROLLUP_SECONDS}s"
 
 # ---- transcripts, last --------------------------------------------------------------------------
-# After the rollup, so nothing that could read them was still running.
+# After the rollup, so nothing that could read them was still running. Reduced on the way in, so the
+# harness's own records and this machine's paths are never committed (#66).
 
-cp "$CODEX_LOG" "$OUT_DIR/transcripts/leg-1-codex.log"
-cp "$CLAUDE_LOG" "$OUT_DIR/transcripts/leg-2-claude.jsonl"
-cp "$ROLLUP_PROMPT" "$OUT_DIR/transcripts/rollup-prompt.md"
+"$REPO_ROOT/scripts/audit-redact.sh" codex "$CODEX_LOG" "$OUT_DIR/transcripts/leg-1-codex.log"
+"$REPO_ROOT/scripts/audit-redact.sh" claude "$CLAUDE_LOG" "$OUT_DIR/transcripts/leg-2-claude.jsonl"
+"$REPO_ROOT/scripts/audit-redact.sh" text "$ROLLUP_PROMPT" "$OUT_DIR/transcripts/rollup-prompt.md"
 
 # ---- completion ---------------------------------------------------------------------------------
 # audits/README.md's definition, asserted rather than assumed.
@@ -264,5 +265,6 @@ for leg in "$CODEX_LEG" "$CLAUDE_LEG"; do
   [ -d "$leg" ] || die "missing leg directory: $leg"
   [ "$(ls -A "$leg" | wc -l)" -gt 0 ] || die "empty leg directory: $leg — an empty leg is a failed audit, not a clean one"
 done
+"$REPO_ROOT/scripts/audit-redact.sh" check "$OUT_DIR/transcripts" || die "a transcript still carries metadata (#66)"
 info "audits/$AUDIT_DATE/ is complete"
 printf '\naudit: done — audits/%s/AUDIT.md\n' "$AUDIT_DATE"

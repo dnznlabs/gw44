@@ -5,14 +5,12 @@ WARNING: This thread is configured to ask a human for approval. `codex exec` run
 - To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
 OpenAI Codex v0.174.0
 --------
-workdir: /tmp/tmp.0LUMbaf1Vk/blind
 model: gpt-5.6-sol
 provider: openai
 approval: on-request
 sandbox: workspace-write [workdir, /tmp, $TMPDIR]
 reasoning effort: high
 reasoning summaries: none
-session id: 01a2727f-6489-7200-861d-b4f0883db851
 --------
 user
 # Leg prompt
@@ -3524,7 +3522,7 @@ The review found five reportable issues; the highest-impact one is the shared se
 exec
 /bin/bash -lc 'ls -ld /tmp/tmp.0LUMbaf1Vk/legs/gpt-5.6-sol' in /tmp/tmp.0LUMbaf1Vk/blind
  succeeded in 0ms:
-drwxr-xr-x 2 dxnzn dxnzn 40 Dec 13 21:01 /tmp/tmp.0LUMbaf1Vk/legs/gpt-5.6-sol
+drwxr-xr-x 2 user user 40 Dec 13 21:01 /tmp/tmp.0LUMbaf1Vk/legs/gpt-5.6-sol
 
 apply patch
 patch: completed

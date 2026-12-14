@@ -265,5 +265,6 @@ for leg in "$CODEX_LEG" "$CLAUDE_LEG"; do
   [ -d "$leg" ] || die "missing leg directory: $leg"
   [ "$(ls -A "$leg" | wc -l)" -gt 0 ] || die "empty leg directory: $leg — an empty leg is a failed audit, not a clean one"
 done
+"$REPO_ROOT/scripts/audit-redact.sh" check "$OUT_DIR/transcripts" || die "a transcript still carries metadata (#66)"
 info "audits/$AUDIT_DATE/ is complete"
 printf '\naudit: done — audits/%s/AUDIT.md\n' "$AUDIT_DATE"
